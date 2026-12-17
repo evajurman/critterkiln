@@ -118,3 +118,10 @@ export function initMarkingsUi() {
     { list: $('#markings'), params: $('#marking-params') },
   );
 }
+
+/** The tool ring's Paint: the brush up on the picked part (or the whole creature, as Markings is set). */
+export function paintPicked(): boolean {
+  if (!partMarks) return false;
+  partMarks.all = wholeFor('markings');
+  return partMarks.paint();
+}

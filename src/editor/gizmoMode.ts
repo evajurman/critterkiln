@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
-// Which handles the view shows, picked by the button on the view cube: Pose
-// (the bones' own handles: bend joints, slide parts), Move, Rotate or Scale
+// Which handles the view shows, picked on the tool ring (src/editor/toolRing.ts):
+// Pose (the bones' own handles: bend joints, slide parts), Move, Rotate or Scale
 // (arrows on the picked part and everything on it; with nothing picked, or the
-// first part, the whole creature), or none. Each tab starts on its own.
+// first part, the whole creature), or none (Select).
 
 import * as THREE from 'three';
 import { type BoneRT, type PartState } from '../creature';
@@ -33,12 +33,7 @@ const MODES: { mode: GizmoMode; label: string; icon: string; title: string; key?
   { mode: 'off', label: 'None', icon: 'eye-slash', title: 'No handles: just the creature' },
 ];
 
-/** The handles a tab starts with: its bones' (if it shows any), or none. */
-export function resetGizmoMode() {
-  setGizmoMode(gizmos() === 'none' ? 'off' : 'pose');
-}
-
-/** Which bones' handles show: the tab's choice (every part's, or the picked one's), every part's on a tab that shows none, or none away from Pose. */
+/** Which bones' handles show: with Pose, every part's or the picked one's (right-click Pose on the tool ring); none with any other tool. */
 export function poseGizmos(): 'full' | 'part' | 'none' {
   if (gizmoMode !== 'pose') return 'none';
   const g = gizmos();
@@ -47,7 +42,6 @@ export function poseGizmos(): 'full' | 'part' | 'none' {
 
 export function setGizmoMode(m: GizmoMode) {
   gizmoMode = m;
-  renderGizmoButton();
   applyGizmo();
 }
 
@@ -101,8 +95,7 @@ function detachPart() {
 export function placingChanged(on: boolean) {
   if (applying) return;
   if (on && gizmoMode !== 'translate' && gizmoMode !== 'rotate' && gizmoMode !== 'scale') gizmoMode = 'translate';
-  else if (!on && (gizmoMode === 'translate' || gizmoMode === 'rotate' || gizmoMode === 'scale') && (idle || !creature.bones.get(selected)?.parent)) gizmoMode = gizmos() === 'none' ? 'off' : 'pose';
-  renderGizmoButton();
+  else if (!on && (gizmoMode === 'translate' || gizmoMode === 'rotate' || gizmoMode === 'scale') && (idle || !creature.bones.get(selected)?.parent)) gizmoMode = 'pose';
 }
 
 // ---- dragging the arrows on a part: it moves live, and is set into the skeleton on release ----
@@ -221,17 +214,6 @@ export function scalePart(p: PartState, k: number) {
   if (p.thingSpace) p.thingSpace = { m: sized(p.thingSpace.m), reach: p.thingSpace.reach * k, wrapReach: p.thingSpace.wrapReach * k };
 }
 
-// ---- the button on the view cube ----
-
-function renderGizmoButton() {
-  const btn = document.getElementById('gizmo-mode');
-  if (!btn) return;
-  const m = MODES.find((x) => x.mode === gizmoMode)!;
-  btn.innerHTML = faClassic(m.icon);
-  btn.title = `Handles: ${m.label} (click to change)`;
-  btn.classList.toggle('on', gizmoMode !== 'off');
-}
-
 /** The handles to choose from, as menu items (the view cube's button, and right-clicking the view). */
 export function handleItems(): MenuItem[] {
   return MODES.map((x) => ({
@@ -246,10 +228,4 @@ export function handleItems(): MenuItem[] {
 
 export function initGizmoMode() {
   scene.add(proxy);
-  const btn = $('#gizmo-mode');
-  btn.onclick = () => {
-    const r = btn.getBoundingClientRect();
-    openContextMenu(r.left, r.bottom + 4, 'Handles', handleItems());
-  };
-  renderGizmoButton();
 }

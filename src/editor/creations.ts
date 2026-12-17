@@ -6,7 +6,6 @@ import { clearTables, enterBench, leaveSolo } from './focus';
 import * as THREE from 'three';
 import { Creature, type CreatureState } from '../creature';
 import { reach, unlock } from '../achievements';
-import { guidedOn, STEPS } from '../layout';
 import { collection, setCollection, uid, type Thing } from '../stuff';
 import { getCreation, keepStorage, listCreations, putCreation, type Creation } from '../library';
 import { $ } from './dom';
@@ -43,7 +42,7 @@ import { togglePopover } from './popovers';
 import { applyLook, currentLook, forFile, keepInCollection, type SceneLook } from './files';
 import { renderLibrary } from './libraryPanel';
 import { renderUI, setMode } from './panels';
-import { selectAllParts } from './partPanel';
+import { pickLoneCreature, selectAllParts } from './partPanel';
 import { hint } from './hints';
 
 /** What the library keeps for each scene. */
@@ -206,14 +205,15 @@ export function replaceWorld(next: World, stuff: Thing[]) {
   // a new world starts with nothing picked: set before activate draws the handles
   setIdle(true);
   activate(world.active);
+  // (a creature on its own is picked whole, never 'nothing picked')
+  pickLoneCreature();
   if (mode === 'stuff') enterBench();
 }
 
 /** A fresh scene with nothing in My stuff. `keepOld` = false: the open one was just deleted. */
 export function newCreation(keepOld = true) {
-  // back to the start: the first step in Guided, Shape in Free
-  const start = guidedOn() ? STEPS[0].id : 'shape';
-  if (mode !== start) setMode(start);
+  // back to the scene, off the bench
+  if (mode !== 'shape') setMode('shape');
   if (keepOld) leaveScene();
   const kept = opened.keep;
   replaceWorld(freshWorld(), []);

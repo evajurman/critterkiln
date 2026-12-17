@@ -9,22 +9,14 @@ import { applyFloor, backdrop, BACKDROPS, type FloorMode, floorPrefs, saveFloor,
 import { setAO } from './post';
 import { mode } from './state';
 import { glowFollowSeg, glowSlider, renderSceneColors, sceneColorRow } from './widgets';
+import { palette, swatchRow } from '../palettes';
 
 function renderBackdrops() {
-  const el = $('#backdrops');
-  el.innerHTML = '';
-  for (const c of BACKDROPS) {
-    const btn = document.createElement('button');
-    btn.style.background = c;
-    btn.title = c;
-    btn.classList.toggle('active', c === backdrop);
-    btn.onclick = () => {
-      setBackdrop(c);
-      if (c !== BACKDROPS[0]) unlock('backdrop');
-      renderBackdrops();
-    };
-    el.append(btn);
-  }
+  swatchRow($('#backdrops'), palette().backdrops, backdrop, (c) => {
+    setBackdrop(c);
+    if (c !== BACKDROPS[0]) unlock('backdrop');
+    renderBackdrops();
+  });
   $<HTMLInputElement>('#backdrop-color').value = backdrop;
   renderSceneColors();
 }
@@ -35,7 +27,6 @@ export function renderBackdropUI() {
   $<HTMLInputElement>('#light-turn').value = String(lightTurn);
 }
 
-const FLOOR_SWATCHES = ['#d6c7b3', '#b9a58a', '#8d6e63', '#ece6da', '#a9c2a4', '#a3b3cf', '#4a4350', '#2b2f3a'];
 
 function renderFloorUI() {
   document.querySelectorAll<HTMLButtonElement>('#floor-mode button').forEach((b) => b.classList.toggle('active', b.dataset.floor === floorPrefs.mode));
@@ -55,16 +46,7 @@ function renderFloorUI() {
     b.onclick = () => updateFloor(() => (floorPrefs.style = s.id));
     styles.append(b);
   }
-  const sw = $('#floor-swatches');
-  sw.innerHTML = '';
-  for (const c of FLOOR_SWATCHES) {
-    const b = document.createElement('button');
-    b.style.background = c;
-    b.title = c;
-    b.classList.toggle('active', c === floorPrefs.color);
-    b.onclick = () => updateFloor(() => (floorPrefs.color = c));
-    sw.append(b);
-  }
+  swatchRow($('#floor-swatches'), palette().floor, floorPrefs.color, (c) => updateFloor(() => (floorPrefs.color = c)));
   $<HTMLInputElement>('#floor-glow').value = String(floorPrefs.glow);
   floorGlowFollow();
   renderSceneColors();

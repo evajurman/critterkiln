@@ -34,7 +34,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wdth,wght@75..100,400..700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
     <!-- Settings › Theme and Plain text, applied before the first paint so nothing flashes; and the app
-         hidden until it's set up (Guided or Free, its step, the creature): shown anyway if setting up fails -->
+         hidden until it's set up (the creature, the panes): shown anyway if setting up fails -->
     <script>{ const h = document.documentElement, show = () => h.classList.remove('booting'); h.classList.add('booting'); addEventListener('error', show); setTimeout(show, 15000); }
       try { const s = JSON.parse(localStorage.getItem('creature-creator/settings') || '{}'), h = document.documentElement; if (s.plainText) h.classList.add('plain-text'); if (s.theme === 'dark' || s.theme === 'color') h.classList.add('theme-' + s.theme); } catch {}</script>
     <script src="https://kit.fontawesome.com/16182ad8a7.js" crossorigin="anonymous"></script>
@@ -44,79 +44,42 @@
     <div id="app">
       <header class="topbar">
         <div class="brand"><img class="logo" src="/icon-192.png" alt="" /> CritterKiln</div>
-        <!-- on a phone: the menu (everything else in this bar) and what's picked, which opens the parts list -->
-        <button id="phone-menu" class="phone-only phone-round" aria-label="Menu" aria-expanded="false" title="Menu"><i class="fa-slab-duo fa-regular fa-bars" aria-hidden="true"></i></button>
-        <button id="pick-pill" class="phone-only pick-pill" aria-expanded="false" title="What's picked: tap for the parts list"><span id="pick-dot" class="pick-dot"></span><span id="pick-name"></span> <i class="fa-duotone fa-regular fa-chevron-down" aria-hidden="true"></i></button>
-        <div class="seg guided-seg" id="guided-seg" role="group" aria-label="How to work">
-          <button data-guided="on" title="Guided: one step at a time, from a body plan to a photo">Guided</button>
-          <button data-guided="off" title="Free: every tool, in the Shape, Look, Animate and Stuff modes">Free</button>
+        <!-- what's picked: the creature and the part, and what the panels change (src/editor/scope.ts) -->
+        <div class="sel-head">
+          <div class="inspector-title">
+            <span class="inspector-path muted" id="inspector-path"></span>
+            <span class="inspector-name" id="inspector-name"></span>
+          </div>
+          <div class="seg scope-toggle" id="scope-toggle" hidden></div>
         </div>
         <div class="spacer"></div>
         <div class="tools">
           <button id="trophy-btn" title="Trophies: little goals for exploring CritterKiln" aria-label="Trophies"><i class="fa-slab-duo fa-regular fa-trophy" aria-hidden="true"></i></button>
           <button id="library-btn" title="My creations: everything you've made"><i class="fa-slab-duo fa-regular fa-images" aria-hidden="true"></i><span class="lbl"> Creations</span></button>
           <button id="file-btn" title="Save and open files"><i class="fa-slab-duo fa-regular fa-folder" aria-hidden="true"></i><span class="lbl"> File</span></button>
-          <button id="undo" data-shortcut="undo" title="Undo (Ctrl+Z)"><i class="fa-slab-duo fa-regular fa-arrow-rotate-left" aria-hidden="true"></i></button>
-          <button id="redo" data-shortcut="redo" title="Redo (Ctrl+Shift+Z)"><i class="fa-slab-duo fa-regular fa-arrow-rotate-right" aria-hidden="true"></i></button>
           <button id="spin" title="Turntable"><i class="fa-slab-duo fa-regular fa-arrows-rotate" aria-hidden="true"></i><span class="lbl"> Spin</span></button>
+          <button id="bench-btn" data-shortcut="stuff" title="Stuff bench: make and change things to wear and carry, on their own"><i class="fa-slab-duo fa-regular fa-briefcase" aria-hidden="true"></i><span class="lbl"> Bench</span></button>
           <button id="new" title="New creation (the one you're on stays in My creations)"><i class="fa-slab-duo fa-regular fa-wand-magic-sparkles" aria-hidden="true"></i><span class="lbl"> New</span></button>
+          <button id="panes-btn" title="Panes: open one, or put them back how they started"><i class="fa-duotone fa-regular fa-table-columns" aria-hidden="true"></i></button>
           <button id="settings-btn" title="Settings"><i class="fa-slab-duo fa-regular fa-gear" aria-hidden="true"></i></button>
         </div>
       </header>
 
-      <!-- the modes, down the left edge (along the top on a phone) -->
-      <nav class="rail modes" role="tablist" aria-label="Modes">
-        <button data-mode="shape" class="active" data-shortcut="shape" title="Shape: draw, stretch, grow and pose your creature (1)"><i class="fa-slab-duo fa-regular fa-hand" aria-hidden="true"></i><span class="lbl"> Shape</span></button>
-        <button data-mode="look" data-shortcut="look" title="Look: colors, materials, markings and stuff to wear (2)"><i class="fa-slab-duo fa-regular fa-palette" aria-hidden="true"></i><span class="lbl"> Look</span></button>
-        <button data-mode="animate" data-shortcut="animate" title="Animate: give parts looping motions, ready to record (3)"><i class="fa-slab-duo fa-regular fa-video" aria-hidden="true"></i><span class="lbl"> Animate</span></button>
-        <button data-mode="stuff" data-shortcut="stuff" title="Stuff: make and change things to wear and carry, on their own (4)"><i class="fa-slab-duo fa-regular fa-briefcase" aria-hidden="true"></i><span class="lbl"> Stuff</span></button>
-        <!-- Guided on a phone: back, where you are, next (src/layout.ts) -->
-        <div id="step-bar" class="step-bar">
-          <button id="sb-back" class="ghost" aria-label="Back a step"><i class="fa-duotone fa-regular fa-chevron-left" aria-hidden="true"></i></button>
-          <div class="sb-mid"><span id="sb-label"></span><span id="sb-dots" class="sb-dots" aria-hidden="true"></span></div>
-          <button id="sb-next" class="primary slim"></button>
-        </div>
-      </nav>
+      <!-- panes docked to the view's sides (src/layout.ts); more float over the view, in #ck-float -->
+      <aside id="ck-left" class="ck-dockcol" data-side="left"></aside>
+      <aside id="ck-right" class="ck-dockcol" data-side="right"></aside>
 
-      <button id="sheet-grip" class="sheet-grip" aria-label="Resize the panel" title="Drag to resize the panel; tap to fold it away"></button>
-
-      <!-- the outliner and the inspector: either side of the view, or one sheet under it on a phone -->
-      <div class="side-wrap">
-      <aside class="outliner" aria-label="Scene">
-        <div id="creature-bar" class="creature-bar">
-          <div class="creature-foot">
-            <button id="scene-fold" class="piece-icon scene-fold" title="Fold the Scene list into a strip of its creatures" aria-label="Fold the Scene list"><i class="fa-duotone fa-regular fa-chevrons-left" aria-hidden="true"></i></button>
-            <span class="side-title">Scene</span>
-            <button id="cr-add" class="ghost creature-new" title="Add a new creature to the scene"><i class="fa-duotone fa-regular fa-plus" aria-hidden="true"></i> Creature</button>
-          </div>
-          <div id="creature-rows" class="creature-rows"></div>
-        </div>
-        <!-- folded (a small window, or by hand): just the creatures, a click picks every part of one -->
-        <div id="scene-strip" class="scene-strip"></div>
-      </aside>
-
-      <aside class="panel" aria-label="Inspector">
-        <div class="inspector-head">
-          <div class="inspector-title">
-            <span class="inspector-path muted" id="inspector-path"></span>
-            <span class="inspector-name" id="inspector-name"></span>
-          </div>
-          <!-- what the sections showing change: the picked part, or everything (src/editor/scope.ts) -->
-          <div class="seg scope-toggle" id="scope-toggle" hidden></div>
-          <div id="sec-tabs" class="sec-tabs" role="tablist" aria-label="Sections"></div>
-          <button id="ck-menu-btn" class="piece-icon ck-menu-btn" title="Sections: bring back hidden ones, gizmos, and arranging this tab" aria-label="Sections"><i class="fa-duotone fa-regular fa-ellipsis" aria-hidden="true"></i></button>
-        </div>
-        <div id="ck-banner" class="ck-banner" hidden></div>
-        <!-- Guided: what to do in this step (src/layout.ts) -->
-        <div id="step-note" class="step-note" hidden>
-          <span id="step-text"></span>
-          <button id="step-action" class="ghost step-action" hidden></button>
-        </div>
-        <p class="idle-note muted">Click a creature to start shaping it, or pick one in the list.</p>
-        <!-- each tab's sections: src/layout.ts moves the tools below into them, or onto the view's corners -->
-        <div id="ck-side" class="ck-side"></div>
-        <div id="ck-hidden" class="ck-tray"></div>
+        <!-- every tool: src/layout.ts moves each into the panel showing it -->
         <div id="ck-pool" hidden>
+          <div class="ck-tool" data-tool="scene">
+            <div id="creature-bar" class="creature-bar">
+              <div class="creature-foot">
+                <span class="side-title">Creatures</span>
+                <button id="cr-add" class="ghost creature-new" title="Add a new creature to the scene"><i class="fa-duotone fa-regular fa-plus" aria-hidden="true"></i> Creature</button>
+              </div>
+              <div id="creature-rows" class="creature-rows"></div>
+            </div>
+          </div>
           <div class="ck-tool" data-tool="plan">
             <div id="rigs" class="rigs"></div>
             <details class="fine">
@@ -210,7 +173,7 @@
           <div class="ck-tool" data-tool="floor"><button id="drop-floor" class="ghost" title="Move the whole creature so its lowest point touches the floor"><i class="fa-slab-duo fa-regular fa-arrow-down-to-line" aria-hidden="true"></i> Floor</button></div>
           <div class="ck-tool" data-tool="keep-floor"><label class="check" title="After you bend or resize something, the creature settles back onto the floor (if it was standing on it)"><input id="keep-floor" type="checkbox" checked /> Keep feet on the floor</label></div>
           <div class="ck-tool" data-tool="custom-color"><label class="color-pick"><input id="color" type="color" /> Custom</label></div>
-          <div class="ck-tool" data-tool="swatches"><div id="swatches" class="swatches"></div></div>
+          <div class="ck-tool" data-tool="swatches"><div class="pal-row"><span class="sub-title">Swatches</span><span class="pal-slot"></span></div><div id="swatches" class="swatches"></div></div>
           <div class="ck-tool" data-tool="scene-colors"><div class="scene-colors" id="scene-colors"></div></div>
           <div class="ck-tool" data-tool="glow">
             <label class="slider" title="Make the color shine with its own light"><span>Glow</span><input id="glow" type="range" data-default="0" min="0" max="1" step="0.01" />
@@ -230,18 +193,6 @@
           <div class="ck-tool" data-tool="material-params"><div id="style-params" class="style-params"></div></div>
           <div class="ck-tool" data-tool="markings"><div id="markings" class="markings"></div></div>
           <div class="ck-tool" data-tool="marking-params"><div id="marking-params" class="style-params"></div></div>
-          <div class="ck-tool" data-tool="pull">
-            <label id="ik-pill" class="pill-toggle" title="Dragging a hand bends the elbow and shoulder too">
-              <input id="ik" type="checkbox" /> <i class="fa-duotone fa-regular fa-hand-back-fist" aria-hidden="true"></i> Pull limbs
-            </label>
-          </div>
-          <div class="ck-tool" data-tool="mirror">
-            <label id="mirror-pill" class="pill-toggle" data-shortcut="mirror" title="Mirror: both sides of a pair change together, shaping and posing (M)">
-              <input id="rig-sym" type="checkbox" checked /> <i class="fa-slab-duo fa-regular fa-arrow-right-arrow-left" aria-hidden="true"></i> Mirror <kbd>M</kbd>
-            </label>
-            <button id="rig-mirror" class="pill-toggle" hidden></button>
-            <button id="rig-unlink" class="pill-toggle" hidden><i class="fa-duotone fa-regular fa-link-slash" aria-hidden="true"></i> Unlink pair</button>
-          </div>
           <div class="ck-tool" data-tool="eyes">
             <button id="eyes-add" class="pill-toggle carry" title="Drag onto your critter to put eyes right there, or click to add them to this part"><i class="fa-slab-duo fa-regular fa-eye" aria-hidden="true"></i> Add eyes</button>
             <div id="eyes-card" class="eyes-card" hidden>
@@ -295,6 +246,7 @@
                     <label class="check" id="eye-ink-row" title="Outline the eyes in the same ink as the toon part they sit on"><input id="eye-ink" type="checkbox" /> Ink outline</label>
                     <label class="check" id="eye-vary-row" title="Give each eye its own patch of the material's texture, so they don't all look stamped from the same piece"><input id="eye-vary" type="checkbox" /> Vary texture</label>
                   </div>
+                  <div class="pal-row"><span class="sub-title">Eye color</span><span class="pal-slot"></span></div>
                   <div class="swatches eye-swatches" id="eye-swatches"></div>
                   <label class="color-pick"><input id="eye-color" type="color" /> Eye color</label>
                   <div class="scene-colors" id="eye-scene-colors"></div>
@@ -356,6 +308,7 @@
           </div>
           <div class="ck-tool" data-tool="attach"><button id="rig-attach" class="pill-toggle" title="Put something from My stuff on this part (or drag it onto the spot), or draw something new on it"><i class="fa-slab-duo fa-regular fa-paperclip" aria-hidden="true"></i> My stuff…</button></div>
           <div class="ck-tool" data-tool="backdrop-color">
+            <div class="pal-row"><span class="sub-title">Backdrop</span><span class="pal-slot"></span></div>
             <div id="backdrops" class="swatches"></div>
             <label class="color-pick"><input id="backdrop-color" type="color" /> Custom color</label>
             <div class="scene-colors" id="backdrop-scene-colors"></div>
@@ -373,6 +326,7 @@
             </div>
             <div id="floor-material-opts" hidden>
               <div class="mini-styles" id="floor-styles"></div>
+              <div class="pal-row"><span class="sub-title">Floor color</span><span class="pal-slot"></span></div>
               <div class="swatches floor-swatches" id="floor-swatches"></div>
               <label class="color-pick"><input id="floor-color" type="color" /> Floor color</label>
               <div class="scene-colors" id="floor-scene-colors"></div>
@@ -405,14 +359,6 @@
           <div class="ck-tool" data-tool="photo"><button id="shot" class="primary" title="Save a picture of the scene"><i class="fa-slab-duo fa-regular fa-camera" aria-hidden="true"></i> Take photo</button></div>
         </div>
 
-
-        <div id="step-foot" class="step-foot" hidden>
-          <button id="step-back" class="ghost"></button>
-          <button id="step-next" class="primary slim"></button>
-        </div>
-      </aside>
-      </div>
-
       <main class="viewport" id="viewport">
         <canvas id="gl"></canvas>
         <canvas id="overlay"></canvas>
@@ -429,21 +375,37 @@
           <div class="cube-wrap" id="view-cube">
             <div class="cube" id="cube"></div>
             <button class="cube-home" data-view="quarter" title="Home: the three-quarter view" aria-label="Home: the three-quarter view"><i class="fa-duotone fa-regular fa-house" aria-hidden="true"></i></button>
-            <button class="cube-gizmo" id="gizmo-mode" title="Handles: Pose, Move, Rotate, Scale or none" aria-label="Handles"></button>
             <button class="cube-step" data-step="up" title="Turn to the side above" aria-label="Turn to the side above"><i class="fa-solid fa-caret-up" aria-hidden="true"></i></button>
             <button class="cube-step" data-step="down" title="Turn to the side below" aria-label="Turn to the side below"><i class="fa-solid fa-caret-down" aria-hidden="true"></i></button>
             <button class="cube-step" data-step="left" title="Turn to the side on the left" aria-label="Turn to the side on the left"><i class="fa-solid fa-caret-left" aria-hidden="true"></i></button>
             <button class="cube-step" data-step="right" title="Turn to the side on the right" aria-label="Turn to the side on the right"><i class="fa-solid fa-caret-right" aria-hidden="true"></i></button>
           </div>
         </div>
-        <!-- sections pinned to the view's corners (src/layout.ts) -->
-        <div class="ck-col" data-side="left">
-          <div class="ck-dock" data-corner="tl"></div>
-          <div class="ck-dock" data-corner="bl"></div>
+        <!-- panes floating over the view (src/layout.ts) -->
+        <div id="ck-float" class="ck-float"></div>
+        <!-- the tool ring: what a drag in the view does, and play / stop (src/editor/toolRing.ts) -->
+        <div id="tool-dock" class="tool-dock">
+          <div id="tool-ring" class="tool-ring" aria-label="Tools"></div>
+          <!-- the paint color's wheel: opens from the ring's color, round its corner of the view -->
+          <div id="color-wheel" class="color-wheel" hidden></div>
+          <div class="ring-pills">
+            <div class="ck-tool" data-tool="pull">
+              <label id="ik-pill" class="pill-toggle" title="Dragging a hand bends the elbow and shoulder too">
+                <input id="ik" type="checkbox" /> <i class="fa-duotone fa-regular fa-hand-back-fist" aria-hidden="true"></i> Pull limbs
+              </label>
+            </div>
+              <div class="ck-tool" data-tool="mirror">
+              <label id="mirror-pill" class="pill-toggle" data-shortcut="mirror" title="Mirror: both sides of a pair change together, shaping and posing (M)">
+                <input id="rig-sym" type="checkbox" checked /> <i class="fa-slab-duo fa-regular fa-arrow-right-arrow-left" aria-hidden="true"></i> Mirror <kbd>M</kbd>
+              </label>
+              <button id="rig-mirror" class="pill-toggle" hidden></button>
+              <button id="rig-unlink" class="pill-toggle" hidden><i class="fa-duotone fa-regular fa-link-slash" aria-hidden="true"></i> Unlink pair</button>
+            </div>
+          </div>
         </div>
-        <div class="ck-col" data-side="right">
-          <div class="ck-dock" data-corner="tr"></div>
-          <div class="ck-dock" data-corner="br"></div>
+        <div id="bench-bar" class="draw-bar attach-bar focus-bar" hidden>
+          <span class="attach-name"><i class="fa-slab-duo fa-regular fa-briefcase" aria-hidden="true"></i> Stuff bench</span>
+          <button id="bench-done" class="primary" title="Back to the scene">Done</button>
         </div>
         <!-- what the handle under the pointer does, beside it (src/editor/controls.ts) -->
         <div id="handle-tip" class="handle-tip" hidden></div>
@@ -523,6 +485,8 @@
             <button data-theme="dark">Dark</button>
             <button data-theme="color" title="Colorful icons, and each mode tints the panels">Color</button>
           </div>
+          <div class="pop-sub">Palette <i class="fa-duotone fa-regular fa-circle-info tip-i" title="The colors offered wherever you pick one, and the ones new creatures start with. Nothing already colored changes."></i></div>
+          <div id="set-palette" class="pal-row"></div>
           <label class="check" title="Simpler, easier-to-read lettering everywhere"><input id="set-plain" type="checkbox" /> Plain text</label>
           <div class="pop-sub">Seamless joins <i class="fa-duotone fa-regular fa-circle-info tip-i" title="Seamless joins rebuild blended parts as one skin while you're not changing anything."></i></div>
           <div class="seg" id="set-seamless">
@@ -537,8 +501,6 @@
             <button data-quality="balanced">Balanced</button>
             <button data-quality="fast">Fast</button>
           </div>
-          <div class="pop-sub">Sidebars <i class="fa-duotone fa-regular fa-circle-info tip-i" title="Drag the sidebars into their order across the screen: above the view they sit left of it, below it on the right."></i></div>
-          <div id="set-sidebars" class="set-sidebars"></div>
           <button id="set-keys" class="ghost wide" title="See every keyboard shortcut, and change them" data-shortcut="help"><i class="fa-slab-duo fa-regular fa-sliders" aria-hidden="true"></i> Keyboard shortcuts</button>
         </div>
         <div id="keys-pop" class="popover keys-pop" hidden>

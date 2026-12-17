@@ -4,16 +4,12 @@
 
 import { followOf, type GlowFollow } from '../materials';
 import { type Marking } from '../markings';
-import { setSceneColors } from '../layout';
 import { $ } from './dom';
+import { mountPaletteSlots } from '../palettes';
 import { backdrop, floorPrefs } from './floor';
 import { creature, creatures, mode, sceneColorRows, world } from './state';
 import { invalidate } from './loop';
 
-export const SWATCHES = [
-  '#f26b5b', '#ff9f6b', '#f7c873', '#fff1c9', '#9fd98b', '#5fbf9f', '#7cc6e8', '#6d8fe0',
-  '#b9a3e3', '#f6a5b5', '#e86aa6', '#c98b5e', '#8d6e63', '#fdfaf4', '#9a9aa6', '#3a3340',
-];
 
 /**
  * Every color in use: the creatures (and their markings), their eyes and what they wear, the thing
@@ -106,5 +102,5 @@ export function glowSlider(id: string, set: (v: number) => void, done: () => voi
 }
 
 export function initWidgets() {
-  setSceneColors(sceneColors);
+  mountPaletteSlots();
 }

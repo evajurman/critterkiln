@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bvhFor, exactDistance, sharedNormals } from './distance';
+import { palette } from './palettes';
 import { paintSkin, type SkinPart } from './skin';
 import { buildSkinOff, laneOf } from './skinPool';
 import { buildInflatedGeometry, defaultOutline, getMeshDetail, lumpFade, type Solid, type Vec2 } from './inflate';
@@ -449,10 +450,10 @@ export interface BoneRT {
   restGroup: THREE.Matrix4;
 }
 
-const DEFAULT_COLORS = ['#7cc6a4', '#f6a5b5', '#8fb8ec', '#f7c873', '#b9a3e3'];
 
 export function defaultState(rig: RigState, color?: string): CreatureState {
-  const body = color ?? DEFAULT_COLORS[Math.floor(Math.random() * DEFAULT_COLORS.length)];
+  const starts = palette().starts;
+  const body = color ?? starts[Math.floor(Math.random() * starts.length)];
   const parts: Record<string, PartState> = {};
   for (const b of expandRig(rig).bones) {
     if (b.mirrorOf) continue;
@@ -647,7 +648,7 @@ export class Creature {
 
   /** Every drawable bone needs a part slot (new limbs start from their parent's look). */
   private ensureParts() {
-    const fallback = Object.values(this.state.parts)[0] ?? { outline: null, thickness: 1, color: DEFAULT_COLORS[0] };
+    const fallback = Object.values(this.state.parts)[0] ?? { outline: null, thickness: 1, color: palette().starts[0] };
     for (const b of this.rig.bones) {
       if (b.mirrorOf || this.state.parts[b.id]) continue;
       const parentPart = b.parent ? this.state.parts[this.rig.bones.find((o) => o.id === b.parent)?.mirrorOf ?? b.parent] : null;

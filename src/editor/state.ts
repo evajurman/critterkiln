@@ -8,7 +8,6 @@ import { bump, checkScene } from '../achievements';
 import { uid, type Thing } from '../stuff';
 import { migrateMarkings } from '../markings';
 import { stopMarkTools } from '../markingPanel';
-import { type Tab } from '../layout';
 import { RIGS, expandRig, movedBases, reparentAll, rigFromTemplate, type RigState, type V3 } from '../rigs';
 import { $ } from './dom';
 import { key, KEY_AT, lightSpin, scene } from './stage';
@@ -88,8 +87,8 @@ export let idle = true;
 export function setIdle(v: typeof idle) {
   idle = v;
 }
-/** Shape, Look, a tab people made (src/layout.ts), or Stuff */
-export type Mode = Tab;
+/** Working on the scene, or on the Stuff bench (one thing on its own) */
+export type Mode = 'shape' | 'stuff';
 export let mode: Mode = 'shape';
 export function setModeValue(v: typeof mode) {
   mode = v;
@@ -241,8 +240,12 @@ export function redo() {
 }
 
 function updateUndo() {
-  $<HTMLButtonElement>('#undo').disabled = hIndex <= 0;
-  $<HTMLButtonElement>('#redo').disabled = hIndex >= history.length - 1;
+  // the tool ring's middle: undo, and (right-click) redo
+  const b = document.getElementById('undo') as HTMLButtonElement | null;
+  if (!b) return;
+  b.disabled = hIndex <= 0 && hIndex >= history.length - 1;
+  b.classList.toggle('none-back', hIndex <= 0);
+  b.dataset.redo = String(hIndex < history.length - 1);
 }
 
 /** past loading: re-hung parts get a hint */

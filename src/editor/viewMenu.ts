@@ -3,7 +3,7 @@
 // can do to it (picking it first); on the tools, arranging them, and on a
 // slider its number and its default. A right-drag still pans the view.
 
-import { arrangeMenu, tabNamesMenu } from '../layout';
+import { paneMenu } from '../layout';
 import { keyLabel, type ShortcutId } from '../shortcuts';
 import { openContextMenu, SEP, type MenuEntry, type MenuItem } from '../contextMenu';
 import { canvas, key } from './stage';
@@ -121,14 +121,10 @@ export function initViewMenu() {
   document.addEventListener('contextmenu', (e) => {
     const t = e.target as HTMLElement;
     if (t === canvas || t.closest('.ctx-menu-wrap')) return;
-    if (t.closest('.modes button[data-mode]')) {
-      e.preventDefault();
-      return openContextMenu(e.clientX, e.clientY, 'Tabs', tabNamesMenu());
-    }
     // text boxes keep the browser's own menu (cut, copy, paste)
     if (t.closest('textarea, input:not([type=range]):not([type=checkbox]):not([type=radio])')) return;
     const range = (t as HTMLInputElement).type === 'range' ? (t as HTMLInputElement) : t.closest('.slider, .bar-slider')?.querySelector<HTMLInputElement>('input[type=range]');
-    const arrange = arrangeMenu(t);
+    const arrange = paneMenu(t);
     const scope = range ? [] : scopeMenu(t);
     if (!range && !arrange && !scope.length) return;
     e.preventDefault();

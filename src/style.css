@@ -64,9 +64,8 @@ html.theme-dark {
 }
 /* dark swatches would vanish into a dark panel */
 html.theme-dark .swatches button { border-color: rgba(255, 255, 255, .14); }
-/* Color: each mode tints the top bar and panel (src/main.ts marks the mode on <html>) */
+/* Color: tinted panels, and green on the Stuff bench (src/editor/panels.ts marks it on <html>) */
 html.theme-color { --panel: #fff2f2; --bg: #fbe0e1; --line: #f0c8cb; }
-html.theme-color[data-mode="look"] { --panel: #eaf2ff; --bg: #d3e2fb; --line: #b9cff2; }
 html.theme-color[data-mode="stuff"] { --panel: #eaf7e7; --bg: #d0ecca; --line: #b2dbab; }
 /* the arrow squashes while the mouse is down and springs back past its shape on release (src/cursorPress.ts) */
 html.cursor-press {
@@ -107,117 +106,34 @@ body {
 }
 button, input, select { font: inherit; color: inherit; }
 
-/* Studio: the modes down the left, the scene's outliner, the view, and the picked part's inspector on the right
-   (or wherever Settings puts them: --cols and --areas, from src/editor/settings.ts) */
+/* The view, with panes docked either side of it (their widths from src/layout.ts) and more floating over it */
 #app {
-  --rail-w: 76px; --out-w: 240px; --panel-w: 312px;
   display: grid;
   /* minmax(0, …): never let a wide row (the top bar) push the page past the screen */
-  grid-template-columns: var(--cols, var(--rail-w) var(--out-w) minmax(0, 1fr) var(--panel-w));
+  grid-template-columns: var(--left-w, 260px) minmax(0, 1fr) var(--right-w, 320px);
   grid-template-rows: 52px minmax(0, 1fr);
-  grid-template-areas: 'top top top top' var(--areas, 'rail outliner view panel');
+  grid-template-areas: 'top top top' 'left view right';
   height: 100vh;
   height: 100dvh;
   transition: opacity .15s;
 }
-/* until main.ts has set it up: not the Free shell of index.html for a moment before Guided */
+/* until main.ts has set it up */
 html.booting #app { opacity: 0; transition: none; }
-/* a smaller window: a narrower rail and inspector, and the Scene list folds into a strip of its creatures (src/editor/creatureBar.ts) */
-@media (min-width: 761px) and (max-width: 1440px) and (orientation: landscape), (min-width: 1101px) and (max-width: 1440px) {
-  #app { --rail-w: 64px; --panel-w: 284px; }
-  .rail button { width: 54px; }
-}
-@media (min-width: 761px) and (orientation: landscape), (min-width: 1101px) { #app.scene-folded { --out-w: 56px; } }
-.scene-strip { display: none; }
-@media (min-width: 761px) and (orientation: landscape), (min-width: 1101px) {
-  #app.scene-folded .outliner { padding: 0; }
-  #app.scene-folded .creature-bar { display: none; }
-  #app.scene-folded .scene-strip { display: flex; }
-}
-.scene-strip { flex-direction: column; align-items: center; gap: 10px; padding: 12px 0; }
-.scene-strip button { flex: none; width: 36px; height: 36px; border-radius: 50%; padding: 0; cursor: var(--cursor-click); }
-.scene-strip .strip-creature { border: 3px solid transparent; outline: 1px solid rgba(0,0,0,.12); outline-offset: -1px; }
-.scene-strip .strip-creature.active { border-color: var(--ink); }
-.creature-new[hidden] { display: none; }
-.scene-strip .strip-add { border: 2px dashed var(--line); background: transparent; color: var(--muted); }
-.scene-strip .strip-unfold { width: 34px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
-.creature-foot .scene-fold { margin-right: -4px; }
-.creature-foot .side-title { flex: 1; }
-@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) { .creature-foot .scene-fold { display: none; } }
-
-/* Stuff has no outliner: its things and pieces are in the panel */
-#app:has(#creature-bar[hidden]) { --out-w: 0px; }
-#app:has(#creature-bar[hidden]) :is(.outliner, .inspector-head) { display: none; }
-#app:has(#creature-bar[hidden]) .panel { padding-top: 6px; }
-.side-wrap { display: contents; }
-/* a sidebar on the right: its line faces the view, and the Scene list folds the other way */
-@media (min-width: 761px) and (orientation: landscape), (min-width: 1101px) {
-  :is(.rail, .outliner)[data-side='right'] { border-right: 0; border-left: 1px solid var(--line); }
-  .panel[data-side='left'] { border-left: 0; border-right: 1px solid var(--line); }
-  .outliner[data-side='right'] :is(.scene-fold, .strip-unfold) i { transform: scaleX(-1); }
-}
 .topbar { grid-area: top; }
-.rail { grid-area: rail; }
-.outliner { grid-area: outliner; }
-.panel { grid-area: panel; }
+#ck-left { grid-area: left; }
+#ck-right { grid-area: right; }
 .viewport { grid-area: view; }
 
-/* ---------- the rail: one button per mode, icon over name ---------- */
-.rail {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0;
-  background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto;
-}
-.rail button {
-  width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 0 7px;
-  border: 0; border-radius: 14px; background: transparent; color: var(--muted);
-  font-size: 11px; font-weight: var(--w-bold); cursor: var(--cursor-click); transition: background .15s, color .15s;
-}
-.rail button i { font-size: 19px; }
-.rail button .lbl { max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail button:hover { background: var(--bg); color: var(--ink); }
-.rail button.active { background: var(--accent-soft); color: var(--ink); font-weight: var(--w-heavy); }
-#app.tab-icons .rail .lbl { display: none; }
-/* Guided: the rail shows the steps instead of the modes */
-#app.guided .rail > :not(.ck-step), #app:not(.guided) .rail > .ck-step { display: none; }
-.rail .step-num {
-  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  border: 2px solid var(--line); font-size: 12px; font-weight: var(--w-heavy); color: var(--muted);
-}
-.rail .ck-step.active .step-num { background: var(--accent); border-color: var(--accent); color: #fff; }
-.rail .ck-step { padding: 7px 0 6px; }
-/* a step's name can take two lines ("Grow & pose") */
-.rail .ck-step .lbl { white-space: normal; text-align: center; line-height: 1.15; }
 
-/* Guided or Free, in the top bar */
-.guided-seg { margin: 0 0 0 8px; }
-.guided-seg button { padding: 5px 14px; font-size: 13px; }
-
-/* a step: what to do, and Back / Next pinned to the bottom of the inspector */
-.step-note[hidden], .step-foot[hidden] { display: none; }
-.step-note { margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--gold-bg); border: 1px solid var(--gold-line); font-size: 13px; line-height: 1.4; }
-.step-foot {
-  position: sticky; bottom: -24px; z-index: 2; display: flex; gap: 8px; margin: 16px -16px -24px; padding: 10px 16px;
-  background: var(--panel); border-top: 1px solid var(--line);
-}
-.step-foot button { flex: 1; }
-.step-note .step-action { display: block; margin-top: 8px; background: var(--card); }
-.step-note .step-action[hidden] { display: none; }
-.step-foot button[hidden] { display: none; }
-.step-foot .primary { padding: 8px; font-size: 14px; }
-
-/* ---------- the outliner: every creature in the scene, its parts under it ---------- */
-.outliner { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 0 10px 16px; }
+/* ---------- the Scene panel: every creature in the scene, its parts under it ---------- */
 .side-title { font-size: 11px; font-weight: var(--w-heavy); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 
-/* ---------- the inspector: the picked part's name, then this mode's sections ---------- */
-.inspector-head {
-  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;
-  margin: 0 -16px 4px; padding: 12px 12px 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
-}
-.inspector-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* ---------- what's picked, in the top bar: the part's name under its creature, and what the panels change ---------- */
+.sel-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding-left: 14px; border-left: 1px solid var(--line); }
+.inspector-title { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
 .inspector-path { font-size: 11px; font-weight: var(--w-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inspector-path:empty { display: none; }
-.inspector-name { font-size: 18px; font-weight: var(--w-heavy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inspector-name { font-size: 16px; font-weight: var(--w-heavy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* what the sections change: the picked part, or everything (src/editor/scope.ts); neither lit when they differ */
 .scope-toggle { flex: none; margin: 0; }
 .scope-toggle[hidden] { display: none; }
@@ -265,15 +181,8 @@ html.booting #app { opacity: 0; transition: none; }
 /* when the labels don't fit (narrow window, zoomed in), the top bar is icons only */
 .topbar.compact .lbl { display: none; }
 
-/* ---------- side panel ---------- */
-.panel {
-  background: var(--panel);
-  border-left: 1px solid var(--line);
-  overflow-y: auto;
-  /* no top padding: sticky bars pin inside the padding, which would leave a see-through strip above the inspector's head */
-  padding: 0 16px 24px;
-}
-.panel h3 {
+/* ---------- panels ---------- */
+.ck-win h3 {
   font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
   color: var(--muted); margin: 18px 0 8px;
 }
@@ -443,8 +352,8 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 #overlay.active { pointer-events: auto; cursor: crosshair; }
 
 .hint {
-  /* above the camera view bar (bottom right), so a long hint never runs under it */
-  position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%);
+  /* top middle, under the drawing bar: clear of the tool ring and the view cube */
+  position: absolute; z-index: 4; left: 50%; top: 64px; transform: translateX(-50%);
   background: rgba(47, 40, 51, .86); color: #fff; padding: 6px 8px 6px 16px;
   border-radius: 18px; font-weight: var(--w-bold); font-size: 14px; pointer-events: none;
   opacity: 0; transition: opacity .2s;
@@ -486,7 +395,7 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .eye-styles button.active { border-color: var(--accent); background: var(--accent-soft); }
 
 .popover {
-  /* above the sections pinned to the corners (.ck-dock) */
+  /* above the floating panes */
   position: absolute; z-index: 5; top: 12px; right: 12px; width: 240px; background: var(--panel);
   border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
   box-shadow: 0 8px 30px rgba(0,0,0,.12);
@@ -789,10 +698,10 @@ button.primary.slim { width: auto; flex: 1; padding: 8px 10px; font-size: 14px; 
 .part-row:hover { background: var(--accent-soft); }
 .part-row.active { background: var(--ink); color: var(--on-ink); }
 /* in the outliner the picked part is the dark row; its creature is only marked, so the two don't compete */
-.outliner .piece-row { background: transparent; border-color: transparent; }
-.outliner .piece-row:hover { background: var(--bg); }
-.outliner .creature-row.active { background: var(--bg); border-color: var(--line); }
-.outliner .creature-row.active button { color: var(--ink); }
+.ck-gbody .piece-row { background: transparent; border-color: transparent; }
+.ck-gbody .piece-row:hover { background: var(--bg); }
+.ck-gbody .creature-row.active { background: var(--bg); border-color: var(--line); }
+.ck-gbody .creature-row.active button { color: var(--ink); }
 .part-row i:not([class]) { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.15); flex: none; }
 .part-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .part-mark { flex: none; font-size: 11px; opacity: .75; }
@@ -813,10 +722,6 @@ body.picking-spot #gl { cursor: crosshair; }
 .creature-row .chip-name { flex: 1; min-width: 0; padding: 4px 8px; font-weight: var(--w-heavy); font-size: 13px; border: 1.5px solid var(--accent); border-radius: 8px; }
 .piece-icon:disabled { opacity: .25; background: none; }
 .creature-new { margin-top: 6px; padding: 4px 10px; font-size: 12px; }
-/* nothing picked yet: no part editor (src/layout.ts hides the tools), just a nudge */
-.idle-note { display: none; font-size: 13px; margin: 14px 2px; }
-.panel.idle .idle-note { display: block; }
-body.ck-editing .panel.idle .idle-note { display: none; }
 
 .rig-sub { margin: 12px 0 2px; }
 .dot.green { background: #22c55e; }
@@ -832,8 +737,8 @@ body.ck-editing .panel.idle .idle-note { display: none; }
 .eye-material-opts .check[hidden] { display: none; }
 
 .settle-badge {
-  /* bottom middle, under the hint: clear of whatever is pinned to the bottom corners */
-  position: absolute; z-index: 2; left: 50%; translate: -50% 0; bottom: 14px; white-space: nowrap; padding: 5px 10px; border-radius: 999px;
+  /* top middle: clear of the tool ring and the view cube in the bottom corners */
+  position: absolute; z-index: 2; left: 50%; translate: -50% 0; top: 12px; white-space: nowrap; padding: 5px 10px; border-radius: 999px;
   background: rgba(47, 40, 51, .72); color: #fff; font-size: 12px; font-weight: var(--w-bold); pointer-events: none;
 }
 .settle-badge[hidden] { display: none; }
@@ -919,7 +824,6 @@ body.show-nums .slider input.num, body.show-nums .bar-slider input.num { display
   background: var(--card); font-size: 13px; font-weight: var(--w-heavy);
   transition: transform .15s cubic-bezier(.3, 1.6, .5, 1), background .15s;
 }
-.ck-dock .ck-sec:not(.ck-carded) .pill-toggle { background: var(--panel); box-shadow: 0 4px 16px rgba(0,0,0,.1); }
 .ck-tool .pill-toggle:hover { transform: scale(1.06); }
 .ck-tool .pill-toggle:active { transform: scale(.94); }
 .ck-tool .pill-toggle.on { background: var(--teal-bg); border-color: #14b8a6; color: var(--teal-ink); }
@@ -1148,156 +1052,6 @@ button.piece-icon { padding: 0; border: 0; background: transparent; }
   .mouse-only { display: none; }
 }
 
-/* ---------- phones, tablets held upright and narrow windows: viewport on top, panel as a bottom sheet ----------
-   (the same test everywhere: max-width 760px, or up to 1100px when taller than wide; the columns otherwise) */
-.sheet-grip, .phone-only, .step-bar, .sec-tabs { display: none; }
-@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
-  html, body { overscroll-behavior: none; }
-  /* the view, the sheet under it, and the modes (or Guided's steps) along the bottom */
-  #app, #app:has(#creature-bar[hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 52px minmax(0, 1fr) auto var(--sheet, 42%) auto;
-    grid-template-areas: 'top' 'view' 'grip' 'side' 'rail';
-  }
-  .viewport { grid-area: view; }
-  .side-wrap { display: block; grid-area: side; overflow-y: auto; background: var(--panel); }
-  .panel { overflow: visible; border: 0; padding-bottom: 24px; }
-
-  /* the modes: a tab bar along the bottom */
-  .rail { flex-direction: row; gap: 2px; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); overflow-x: auto; }
-  .rail button { flex: 1 0 auto; width: auto; min-height: 48px; padding: 5px 8px; font-size: 11px; }
-  .rail button i { font-size: 18px; }
-  /* Guided: one step at a time, back and next */
-  #app.guided .rail > .ck-step { display: none; }
-  #app.guided .rail > .step-bar { display: flex; }
-  .step-bar { flex: 1; align-items: center; gap: 8px; min-height: 56px; }
-  .step-bar > button { flex: none; width: auto; min-height: 44px; flex-direction: row; font-size: 14px; }
-  .step-bar #sb-back { width: 48px; padding: 0; justify-content: center; }
-  .step-bar #sb-back:disabled { opacity: .35; }
-  .step-bar #sb-next { padding: 0 16px; box-shadow: none; }
-  .step-bar #sb-next[hidden] { display: none; }
-  .sb-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 13px; font-weight: var(--w-heavy); text-align: center; }
-  .sb-dots { display: flex; gap: 5px; }
-  .sb-dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--line); }
-  .sb-dots span.done { background: var(--ink); }
-  .sb-dots span.on { width: 20px; background: var(--accent); }
-  /* (the bar has them: not again at the bottom of the panel) */
-  .step-foot { display: none !important; }
-  .step-note { margin-top: 4px; padding: 8px 10px; font-size: 12px; }
-  /* the view cube: smaller, tucked into the view's corner */
-  .view-gizmo { right: 6px; bottom: 6px; transform: scale(.78); transform-origin: bottom right; }
-
-  /* the top bar: the menu, what's picked, and undo; the rest is in the menu */
-  .topbar { gap: 8px; padding: 0 8px; }
-  .topbar .spacer, .brand { display: none; }
-  .phone-only { display: inline-flex; }
-  .topbar .phone-round { flex: none; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); font-size: 17px; cursor: var(--cursor-click); }
-  .pick-pill {
-    flex: 1; min-width: 0; height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-weight: var(--w-heavy); font-size: 15px; cursor: var(--cursor-click);
-  }
-  .pick-pill #pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pick-pill i { font-size: 11px; color: var(--muted); }
-  .pick-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
-  .pick-dot[hidden] { display: none; }
-  .topbar .guided-seg { display: none; }
-  .tools { gap: 4px; margin-left: 0; }
-  .topbar:not(.menu-open) .tools > :not(#undo) { display: none; }
-  .topbar .tools #undo { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
-  /* the menu: Guided or Free, and the bar's other buttons, with their names */
-  .topbar.menu-open .guided-seg { display: flex; position: fixed; z-index: 40; top: 58px; left: 8px; right: 8px; margin: 0; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
-  .topbar.menu-open .guided-seg button { padding: 10px; font-size: 14px; }
-  .topbar.menu-open .tools {
-    position: fixed; z-index: 40; top: 108px; left: 8px; right: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-    padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.18);
-  }
-  .topbar.menu-open .tools button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; text-align: left; }
-  .topbar.menu-open .tools #undo { width: auto; height: auto; border-radius: 10px; }
-  .topbar.menu-open .lbl { display: inline; }
-  .topbar.menu-open #trophy-btn::after { content: 'Trophies'; }
-  .topbar.menu-open #undo::after { content: 'Undo'; }
-  .topbar.menu-open #redo::after { content: 'Redo'; }
-  .topbar.menu-open #settings-btn::after { content: 'Settings'; }
-
-  /* what's picked opens the parts list, over the view */
-  .outliner { display: none; }
-  #app.parts-open .outliner {
-    display: block; position: fixed; z-index: 40; top: 58px; left: 8px; right: 8px; max-height: 65vh; overflow-y: auto;
-    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.18); padding-bottom: 10px;
-  }
-  .part-row .part-add { display: grid; opacity: .8; }
-  .part-row.active .part-add { opacity: 1; }
-
-  /* the sheet's sections are tabs: one shows at a time */
-  .inspector-head .inspector-title { display: none; }
-  .inspector-head { padding: 8px 8px 8px 12px; }
-  .sec-tabs { display: flex; flex: 1; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .sec-tabs[hidden] { display: none; }
-  .sec-tab[hidden] { display: none; }
-  .sec-tab { flex: none; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--bg); color: var(--ink); font-weight: var(--w-bold); font-size: 13px; cursor: var(--cursor-click); }
-  .sec-tab.active { background: var(--ink); color: var(--on-ink); }
-  body:not(.ck-editing) #ck-side > .ck-sec:not(.sec-on) { display: none; }
-  #ck-side > .ck-sec > .ck-title { display: none; }
-  /* one section, no tabs: its title instead; and no head left at all if there's nothing in it */
-  .panel:has(.sec-tabs[hidden]) #ck-side > .ck-sec > .ck-title { display: block; }
-  .inspector-head:has(.sec-tabs[hidden]):has(.ck-menu-btn[hidden]):has(.scope-toggle[hidden]) { display: none; }
-
-  /* drag (or tap) to give the panel more or less room */
-  .sheet-grip {
-    grid-area: grip; display: grid; place-items: center; height: 22px; padding: 0; width: 100%;
-    background: var(--panel); border: 0; border-top: 1px solid var(--line); cursor: ns-resize;
-    touch-action: none;
-  }
-  .sheet-grip::before { content: ''; width: 40px; height: 5px; border-radius: 999px; background: var(--line); }
-  .sheet-grip:active::before { background: var(--muted); }
-
-  /* bigger targets for fingers */
-  .part-pick { padding: 6px 10px 6px calc(10px + var(--depth, 0) * 14px); font-size: 14px; }
-  .part-row .piece-icon { width: 32px; height: 32px; font-size: 13px; }
-  .eye-pairs button { padding: 6px 12px; }
-  .check input { width: 20px; height: 20px; }
-  /* iOS zooms the page into any text box under 16px */
-  input.text, .creature-row .chip-name, .part-row .chip-name, .slider input.num, .bar-slider input.num { font-size: 16px; }
-  #stuff-panel .thing-list { grid-template-columns: repeat(3, 1fr); }
-
-  /* keyboard shortcut labels are noise on a phone */
-  button kbd, .pill-toggle kbd { display: none !important; }
-  .keys-pop .keys-btn kbd { display: inline-block !important; }
-
-  /* floating bars: one scrollable row across the top of the viewport */
-  .draw-bar {
-    left: 8px; right: 8px; top: 8px; transform: none; max-width: none;
-    flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none;
-    gap: 6px; padding: 5px 6px; border-radius: 16px;
-  }
-  .draw-bar::-webkit-scrollbar { display: none; }
-  .draw-bar > * { flex: none; }
-  /* Cancel leads the bar and Done stays pinned to its right end, however far it's scrolled */
-  #cancel-draw { order: -1; }
-  #done-draw, #place-done, #attach-done {
-    position: sticky; right: 0; box-shadow: -10px 0 8px -4px var(--panel);
-  }
-  .bar-slider input { width: 80px; }
-  .attach-name { max-width: 90px; }
-  /* while a bar is up, it owns the top edge */
-  .viewport:has(.draw-bar:not([hidden])) .ck-dock:is([data-corner="tl"], [data-corner="tr"]) { display: none; }
-  .eyes-card { width: min(250px, calc(100vw - 16px)); max-height: 45vh; }
-
-  .settle-badge { bottom: 10px; }
-  .hint {
-    bottom: 52px; white-space: normal; text-align: center; width: max-content;
-    max-width: calc(100% - 24px); font-size: 13px; border-radius: 16px;
-  }
-
-  /* popovers: full width, never taller than the viewport */
-  .popover, .attach-pop, .attach-mat-pop {
-    left: 8px; right: 8px; top: 8px; width: auto; max-height: calc(100% - 16px); overflow-y: auto;
-  }
-  .attach-mat-pop { top: 60px; max-height: calc(100% - 68px); }
-  .popover.load-pop { left: 8px; right: 8px; top: 8px; transform: none; width: auto; max-height: calc(100% - 16px); }
-  .popover.library-pop { left: 8px; right: 8px; top: 8px; transform: none; width: auto; max-height: calc(100% - 16px); }
-  .creation-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-}
 
 /* carrying eyes or stuff from a menu onto the creature */
 .carry { touch-action: pan-y; user-select: none; -webkit-user-drag: none; }
@@ -1338,7 +1092,6 @@ body.carrying, body.carrying * { cursor: var(--cursor-grabbing) !important; }
 .popover:is(.library-pop, .trophy-pop, .load-pop, .keys-pop) { transform-origin: 0 0; }
 /* the floating bars (drawing, Arrange, attaching) drop in from their top middle; same translate(-50%) story */
 .draw-bar { transform-origin: 0 0; }
-@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) { .popover:is(.library-pop, .trophy-pop, .load-pop, .keys-pop), .draw-bar { transform-origin: top center; } }
 .popover:is(.library-pop, .trophy-pop, .load-pop, .keys-pop)[hidden] { translate: none; }
 @starting-style {
   .popover:is(.library-pop, .trophy-pop, .load-pop, .keys-pop):not([hidden]) { translate: none; }
@@ -1408,179 +1161,75 @@ html.theme-color :is(button.primary, .part-row.active, .eye-pairs button.active,
   .draw-bar button:not(.seg-btn), .seg-btn.on, .pill-toggle.on, .tools button.on, .hint,
   .trophy-icon, .toast-icon, .creation-badge) [class*="fa-"] { --ic: initial; color: inherit; }
 
-/* ---------- sections: each tab's tools in the sidebar, on the view's corners, or hidden (src/layout.ts) ---------- */
-/* above the creatures: New and the sections menu */
+/* ---------- panes (src/layout.ts): docked beside the view, or floating over it ---------- */
 .creature-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 2px 8px 4px; }
 .creature-foot .creature-new { margin-top: 0; }
-.ck-menu-btn[hidden] { display: none; }
-.ck-menu-btn.on { opacity: 1; background: rgba(127,127,127,.18); }
-#ck-pool, .ck-chip, .ck-head, .ck-fold-btn, .ck-empty-note, .ck-dock .ck-title { display: none; }
-/* nothing to show right now (nothing picked, no handles, or it hid itself): out of the way */
-body:not(.ck-editing) :is(.ck-tool.ck-off, .ck-sec.ck-empty) { display: none; }
-body:not(.ck-editing) .ck-tray { display: none; }
-/* a section's or tab's own color fills its icon in the Color theme, like every icon (Light and Dark keep them plain);
-   where you pick that color (the icon picker, and the icon buttons while arranging) it always shows */
-html.theme-color .ck-ic, :is(.ck-picker, .ck-head, .ck-tab-row) .ck-ic { --fa-secondary-color: var(--ic); --fa-secondary-opacity: .85; }
-
-/* sidebar: a title, then the tools; buttons two to a row */
-.ck-body { display: flex; flex-wrap: wrap; column-gap: 6px; }
-.ck-side .ck-tool { flex: 1 1 100%; min-width: 0; }
-.ck-side .ck-tool[data-kind="button"] { flex: 1 1 calc(50% - 3px); margin: 3px 0; }
-.ck-side .ck-tool[data-kind="button"] > :is(button, label) { width: 100%; height: 100%; text-align: left; }
-/* Custom sits beside Paint whole creature at its own size */
-.ck-body .ck-tool[data-tool="custom-color"] { flex: 0 1 auto; }
-.ck-side .ck-tool[data-kind="pill"] { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0; }
-.ck-side .ck-tool[data-kind="own"] { margin: 3px 0; }
-.ck-side .ck-tool > .primary { margin-top: 2px; }
-/* room between Draw shape and the Puffy / Flat / Turned choice under it */
-.ck-side .ck-tool[data-tool="draw"] { margin-bottom: 8px; }
-.ck-side .eyes-card { width: auto; max-height: none; box-shadow: none; background: var(--card); }
-.ck-tool[data-tool="eyes"] { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.ck-side .ck-tool[data-tool="eyes"] { align-items: stretch; }
-.ck-side .ck-tool[data-tool="eyes"] > #eyes-add { align-self: flex-start; }
-
-/* on the view: floating pills, or a card when the section has sliders or lists */
-/* Each side of the view is a column: its top corner and its bottom corner. Both rows grow to fit what's in
-   them; when the two don't fit, the height is shared out evenly but never past what one needs, so a short
-   corner keeps its full size and the tall one gets all the rest (and scrolls). */
-.ck-col {
-  position: absolute; z-index: 1; top: 6px; bottom: 8px; pointer-events: none;
-  display: grid; grid-template-rows: minmax(0, auto) minmax(0, auto); align-content: space-between; row-gap: 10px;
-  max-width: min(392px, calc(50% - 12px));
+.ck-dockcol { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); }
+.ck-dockcol:empty { display: none; }
+.ck-dockcol[data-side="left"] { border-right: 1px solid var(--line); }
+.ck-dockcol[data-side="right"] { border-left: 1px solid var(--line); }
+.ck-win { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+.ck-win.docked { flex: 1; }
+.ck-float { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ck-win.floating {
+  position: absolute; pointer-events: auto; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 12px 36px rgba(0,0,0,.16); overflow: hidden;
 }
-.ck-col[data-side="left"] { left: 6px; justify-items: start; }
-.ck-col[data-side="right"] { right: 6px; justify-items: end; }
-/* (the view cube has the bottom right corner) */
-.ck-col[data-side="right"] { bottom: 118px; }
-/* a crowded corner scrolls (src/scrollbars.ts draws its thumb); the padding leaves the pills' shadows room inside it */
-.ck-dock {
-  display: flex; flex-direction: column; gap: 6px; pointer-events: none; min-height: 0; max-width: 100%;
-  padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+.ck-win.ck-moving { opacity: .88; box-shadow: 0 18px 44px rgba(0,0,0,.24); }
+.ck-group { display: flex; flex-direction: column; min-height: 0; }
+.ck-tabs {
+  flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 6px 6px 0;
+  background: var(--bg); border-bottom: 1px solid var(--line); overflow-x: auto; touch-action: none;
 }
-.ck-col[data-side="left"] .ck-dock { align-items: flex-start; }
-.ck-col[data-side="right"] .ck-dock { align-items: flex-end; }
-.ck-dock:is([data-corner="bl"], [data-corner="br"]) { align-self: end; }
-/* an empty corner takes no room from the one above or below it */
-body:not(.ck-editing) .ck-dock:not(:has(> .ck-sec:not(.ck-empty))) { padding: 0; }
-/* sections keep their size and the corner scrolls, rather than squashing them into each other */
-.ck-dock .ck-sec { display: flex; flex-direction: column; flex: none; }
-/* and fades out at whichever edge has more beyond it (a corner that fits has no scroll timeline: no fade) */
-@property --ck-fade-top { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --ck-fade-bottom { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@supports (animation-timeline: scroll()) {
-  .ck-dock {
-    mask-image: linear-gradient(to bottom, transparent, #000 var(--ck-fade-top), #000 calc(100% - var(--ck-fade-bottom)), transparent);
-    animation: ck-dock-fade linear both;
-    animation-timeline: scroll(self);
-  }
+.ck-tab {
+  flex: 0 1 auto; min-width: 34px; display: flex; align-items: center; gap: 6px; padding: 6px 10px 7px; margin-bottom: -1px;
+  border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; background: transparent;
+  color: var(--muted); font-size: 12.5px; font-weight: var(--w-bold); white-space: nowrap; touch-action: none;
 }
-@keyframes ck-dock-fade {
-  0% { --ck-fade-top: 0px; --ck-fade-bottom: 28px; }
-  6%, 94% { --ck-fade-top: 28px; --ck-fade-bottom: 28px; }
-  100% { --ck-fade-top: 28px; --ck-fade-bottom: 0px; }
+.ck-tab:hover { color: var(--ink); }
+.ck-tab.active { background: var(--panel); border-color: var(--line); color: var(--ink); }
+.ck-tab i { font-size: 13px; flex: none; }
+.ck-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the open tab keeps its whole name */
+.ck-tab.active { flex-shrink: 0; }
+.ck-tab-x { display: grid; place-items: center; width: 16px; height: 16px; margin-right: -4px; border-radius: 5px; opacity: .5; }
+.ck-tab-x i { font-size: 10px; }
+.ck-tab-x:hover { opacity: 1; background: rgba(127,127,127,.2); }
+.ck-tabs .piece-icon { flex: none; width: 26px; height: 26px; align-self: center; font-size: 12px; margin-bottom: 3px; }
+.ck-grip {
+  flex: 1; min-width: 14px; align-self: stretch; display: flex; align-items: center; justify-content: flex-end;
+  padding-bottom: 3px; color: var(--muted); opacity: 0; transition: opacity .12s; cursor: var(--cursor-grab); touch-action: none;
 }
-.ck-dock:is([data-corner="tr"], [data-corner="br"]) .ck-sec { align-items: flex-end; }
-.ck-dock .ck-body { gap: 6px; align-items: flex-start; }
-.ck-dock:is([data-corner="tr"], [data-corner="br"]) .ck-body { justify-content: flex-end; }
-.ck-dock .ck-tool { display: flex; flex-wrap: wrap; gap: 6px; }
-.ck-dock .ck-tool > *, .ck-dock .ck-fold-btn { pointer-events: auto; }
-.ck-dock .ck-tool[data-kind="wide"] { display: block; flex: 1 1 100%; }
-.ck-dock .ck-sec:not(.ck-carded) .ck-tool[data-kind="button"] > :is(button, label) {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
-  box-shadow: 0 4px 16px rgba(0,0,0,.1); font-size: 13px;
+.ck-tabs:hover .ck-grip { opacity: .6; }
+.ck-gbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 14px 18px; }
+/* the line between two panes in a window: drag it to share the height out */
+.ck-split { flex: none; height: 5px; background: var(--line); cursor: ns-resize; touch-action: none; }
+.ck-split:not(.still):hover, body.ck-resizing .ck-split:active { background: var(--blue); }
+.ck-split.still { height: 1px; cursor: default; }
+/* folded: just its tab strip (click the tab showing to fold or open it) */
+.ck-group.ck-folded .ck-tabs { border-bottom: 0; }
+.ck-group.ck-folded .ck-tab.active { background: transparent; border-color: transparent; }
+.ck-group.ck-folded .ck-tab.active .ck-tab-x { display: none; }
+/* a floating window folded right down: no empty space under its strips */
+.ck-win.floating.ck-all-folded { height: auto; }
+/* a docked side's inner edge: drag it to make the side wider */
+.ck-dock-edge { position: absolute; top: 0; bottom: 0; z-index: 4; width: 8px; cursor: ew-resize; touch-action: none; }
+.ck-dockcol[data-side="left"] .ck-dock-edge { right: -4px; }
+.ck-dockcol[data-side="right"] .ck-dock-edge { left: -4px; }
+.ck-dock-edge:hover { background: color-mix(in srgb, var(--blue) 35%, transparent); }
+/* a floating window's corner: drag to resize */
+.ck-resize {
+  position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; touch-action: none; opacity: .7;
+  background: linear-gradient(135deg, transparent 52%, var(--muted) 52% 58%, transparent 58% 70%, var(--muted) 70% 76%, transparent 76%);
 }
-.ck-dock :is(.ck-carded, .ck-folded) > .ck-body {
-  /* no scroll of its own: the corner scrolls (one scroller, so the wheel never stops inside a card short of the end) */
-  width: 270px; max-width: 100%; pointer-events: auto;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px;
-  box-shadow: 0 8px 30px rgba(0,0,0,.12);
+body.ck-resizing, body.ck-resizing * { user-select: none; }
+body.ck-resizing #gl { pointer-events: none; }
+/* where a dragged tab or pane would go */
+.ck-drop {
+  position: fixed; z-index: 3001; pointer-events: none; border-radius: 10px;
+  background: color-mix(in srgb, var(--blue) 16%, transparent); border: 2px solid var(--blue);
 }
-.ck-dock .ck-carded .ck-tool[data-kind="button"] { flex: 1 1 calc(50% - 3px); }
-.ck-dock .ck-carded .ck-tool[data-kind="button"] > :is(button, label) { width: 100%; text-align: left; }
-.ck-dock .ck-carded .eyes-card { width: 100%; box-shadow: none; }
-/* the corner scrolls the eye settings too, rather than the card scrolling inside it */
-.ck-dock .eyes-card { max-height: none; }
-/* folded: one button with the section's icon, opening it */
-.ck-dock .ck-folded > .ck-fold-btn {
-  display: flex; background: var(--panel); box-shadow: 0 4px 16px rgba(0,0,0,.1); font: inherit; font-size: 13px;
-  font-weight: var(--w-heavy); color: var(--ink);
-}
-.ck-dock .ck-folded.ck-open > .ck-fold-btn { background: var(--teal-bg); border-color: #14b8a6; color: var(--teal-ink); }
-.ck-dock .ck-folded:not(.ck-open) > .ck-body { display: none; }
-.ck-dock .ck-folded > .ck-body { margin-top: 6px; }
-
-/* the … menu and the icon picker */
-.popover.ck-pop { position: fixed; right: auto; z-index: 3000; width: 250px; max-height: calc(100vh - 16px); }
-.ck-menu .seg button { font-size: 12px; padding: 6px 2px; }
-.ck-hidden-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-.ck-menu-row {
-  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--card); font-weight: var(--w-bold); font-size: 13px; text-align: left; cursor: var(--cursor-click);
-}
-.ck-menu-row span { flex: 1; }
-.ck-menu-row:hover { background: var(--bg); }
-.ck-menu .wide { margin: 4px 0 6px; }
-.ck-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 2px 0 4px; }
-.ck-icon-grid .piece-icon { width: auto; height: 34px; font-size: 17px; opacity: 1; border-radius: 9px; }
-.ck-icon-grid .piece-icon.active { outline: 2px solid var(--ink); }
-.popover .ck-colors { grid-template-columns: repeat(8, 1fr); margin-bottom: 6px; }
-.popover .ck-colors button { aspect-ratio: 1; border-radius: 50%; }
-
-/* arranging: every section a card with its handle, every tool a name to drag */
-.ck-banner { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: var(--sel-bg); color: var(--sel-ink); }
-.ck-banner[hidden] { display: none; }
-.ck-banner-text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
-.ck-banner-text .small { margin: 0; color: inherit; opacity: .8; }
-.ck-banner-actions { display: flex; gap: 8px; margin-top: 8px; }
-.ck-banner-actions .ghost { flex: 1; background: var(--card); color: var(--ink); }
-body.ck-editing .ck-title, body.ck-editing .ck-fold-btn { display: none !important; }
-body.ck-editing .ck-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; margin-bottom: 6px; }
-.ck-head .piece-icon { flex: none; width: 26px; opacity: 1; }
-.ck-grip { cursor: var(--cursor-grab) !important; touch-action: none; }
-.ck-head .ck-name { flex: 1 1 100px; min-width: 0; padding: 4px 8px; font-size: 13px; }
-.ck-place {
-  flex: 1 0 auto; max-width: 110px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 2px; background: var(--card);
-  font-size: 12px; font-weight: var(--w-bold);
-}
-.ck-fold.on { background: var(--teal-bg); color: var(--teal-ink); }
-body.ck-editing .ck-sec {
-  display: block; margin: 10px 0; padding: 6px 8px 8px; border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--panel); pointer-events: auto;
-}
-body.ck-editing .ck-dock .ck-sec { width: 260px; margin: 0; box-shadow: 0 8px 30px rgba(0,0,0,.12); }
-body.ck-editing .ck-body {
-  display: flex; flex-direction: column; gap: 4px; width: auto; max-height: none; overflow: visible;
-  padding: 0; border: 0; box-shadow: none; background: none; margin: 0;
-}
-body.ck-editing .ck-tool { display: block !important; margin: 0 !important; }
-body.ck-editing .ck-tool > :not(.ck-chip) { display: none !important; }
-body.ck-editing .ck-chip {
-  display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px;
-  background: var(--card); font-size: 13px; font-weight: var(--w-bold); cursor: var(--cursor-grab); touch-action: none;
-}
-.ck-chip .ck-grab { color: var(--muted); }
-body.ck-editing .ck-chip:hover { border-color: var(--blue); }
-body.ck-editing .ck-body:not(:has(.ck-tool)) .ck-empty-note {
-  display: block; margin: 0; padding: 8px; border: 2px dashed var(--line); border-radius: 9px; text-align: center;
-}
-body.ck-editing .ck-dock {
-  pointer-events: auto; min-width: 170px; min-height: 70px; overflow-y: auto; padding: 6px; border-radius: 18px;
-  outline: 2px dashed color-mix(in srgb, var(--muted) 60%, transparent); outline-offset: -2px;
-  background: color-mix(in srgb, var(--panel) 45%, transparent);
-}
-body.ck-editing .ck-dock:not(:has(.ck-sec))::before {
-  content: attr(data-label); margin: auto; color: var(--muted); font-size: 12px; font-weight: var(--w-heavy);
-}
-body.ck-editing .ck-tray {
-  margin-top: 18px; padding: 8px; border: 2px dashed var(--line); border-radius: var(--radius); min-height: 60px;
-}
-.ck-tray-title { font-size: 12px; font-weight: var(--w-heavy); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.ck-tray-title .muted { text-transform: none; letter-spacing: 0; font-weight: var(--w-semi); }
-.ck-tray .ck-sec { opacity: .8; }
-body.ck-editing .ck-side { min-height: 80px; }
-.ck-over { outline: 2px solid var(--blue) !important; outline-offset: -2px; }
-.ck-mark { position: fixed; z-index: 3001; height: 4px; border-radius: 2px; background: var(--blue); pointer-events: none; }
-.ck-mark[hidden] { display: none; }
+.ck-drop[hidden] { display: none; }
 .ck-ghost {
   position: fixed; left: 0; top: 0; z-index: 3002; pointer-events: none; display: flex; align-items: center; gap: 8px;
   padding: 6px 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--blue); color: var(--ink);
@@ -1588,28 +1237,106 @@ body.ck-editing .ck-side { min-height: 80px; }
 }
 .ck-lifted { opacity: .35; }
 body.ck-dragging, body.ck-dragging * { cursor: var(--cursor-grabbing) !important; }
-@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
-  .ck-col { top: 2px; bottom: 2px; }
-  .ck-col[data-side="left"] { left: 2px; }
-  .ck-col[data-side="right"] { right: 2px; }
-  body.ck-editing .ck-dock { min-width: 110px; min-height: 50px; }
-  body.ck-editing .ck-dock .ck-sec { width: min(240px, calc(100vw - 32px)); }
-}
 
-/* ---------- tabs people made (src/layout.ts): between Look and Stuff ---------- */
-/* … › Show tab names off: every tab is just its icon (the name shows on hover) */
-/* Color theme: a made tab tints the panels with its own color */
-html.theme-color[data-mode="custom"] {
-  --panel: color-mix(in srgb, var(--tab-color) 8%, #fff);
-  --bg: color-mix(in srgb, var(--tab-color) 20%, #fff);
-  --line: color-mix(in srgb, var(--tab-color) 30%, #fff);
-}
-.ck-tab-row { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
-.ck-tab-row .piece-icon { flex: none; width: 30px; height: 30px; opacity: 1; background: var(--card); border-radius: 8px; }
-.ck-tab-row .ck-tab-name { color: var(--ink); }
-.ck-menu-links { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; }
+/* a panel: its tools, and what it says when none has anything to show */
+#ck-pool, .ck-empty-note { display: none; }
+.ck-title:not(:has(.scope-chip)) { display: none; }
+.ck-title { margin: 8px 0 0; }
+.ck-tool.ck-off { display: none; }
+.ck-sec.ck-empty .ck-empty-note { display: block; margin: 18px 2px; font-size: 13px; }
+.ck-sec.ck-empty .ck-title { display: none; }
+.ck-body { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.ck-gbody .ck-tool { flex: 1 1 100%; min-width: 0; }
+.ck-gbody .ck-tool[data-kind="button"] { flex: 1 1 calc(50% - 3px); margin: 3px 0; }
+.ck-gbody .ck-tool[data-kind="button"] > :is(button, label) { width: 100%; height: 100%; text-align: left; }
+/* Custom sits beside the swatches at its own size */
+.ck-body .ck-tool[data-tool="custom-color"] { flex: 0 1 auto; margin: 6px 0; }
+.ck-gbody .ck-tool[data-kind="own"] { margin: 3px 0; }
+.ck-gbody .ck-tool > .primary { margin-top: 6px; }
+.ck-gbody .ck-tool[data-tool="draw"] { margin-bottom: 8px; }
+.ck-gbody .eyes-card { width: auto; max-height: none; box-shadow: none; background: var(--card); }
+.ck-tool[data-tool="eyes"] { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.ck-tool[data-tool="eyes"] > #eyes-add { align-self: flex-start; }
 
-/* Animate tab (proof of concept) */
+/* ---------- the tool ring (src/editor/toolRing.ts): what a drag in the view does, round play / stop ---------- */
+.tool-dock { position: absolute; z-index: 2; left: 10px; bottom: 10px; display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
+.tool-dock > * { pointer-events: auto; }
+.tool-ring {
+  position: relative; flex: none; width: 156px; height: 156px; border-radius: 50%;
+  background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(0,0,0,.14);
+}
+.tool-ring::before {
+  content: ''; position: absolute; inset: 36px; border-radius: 50%; border: 1px dashed var(--line); pointer-events: none;
+}
+.ring-btn {
+  position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; color: var(--muted); font-size: 15px;
+  cursor: var(--cursor-click); transition: background .12s, color .12s, transform .12s;
+}
+.ring-btn:hover { background: var(--bg); color: var(--ink); transform: scale(1.1); }
+.ring-btn:disabled { opacity: .3; transform: none; background: transparent; cursor: var(--cursor); }
+.ring-btn.active { background: var(--accent); color: #fff; box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ring-undo {
+  position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+  color: var(--ink); font-size: 17px; cursor: var(--cursor-click); transition: transform .12s, background .12s, opacity .12s;
+}
+.ring-undo:hover:not(:disabled) { transform: scale(1.06) rotate(-12deg); background: var(--bg); }
+.ring-undo:active:not(:disabled) { transform: scale(.94) rotate(-24deg); }
+/* nothing to undo (but maybe something to redo, with a right-click) */
+.ring-undo.none-back { opacity: .45; }
+.ring-undo:disabled { opacity: .3; cursor: var(--cursor); }
+/* the paint color: a dot of it, ringed so a pale one still shows */
+.ring-btn.ring-color::after {
+  content: ''; width: 22px; height: 22px; border-radius: 50%; background: var(--paint, #e04a4a);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 3px color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.ring-btn.ring-color:hover, .ring-btn.ring-color.open { background: var(--bg); }
+.ring-btn.ring-color.open::after { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
+
+/* the color wheel: the palette fanned out round the ring's corner (src/editor/toolRing.ts) */
+.color-wheel { position: absolute; left: 78px; bottom: 78px; width: 0; height: 0; z-index: 3; }
+.color-wheel[hidden] { display: none; }
+.color-wheel > * {
+  position: absolute; translate: -50% 50%; scale: .2; opacity: 0;
+  transition: scale .22s cubic-bezier(.3,1.5,.6,1), opacity .15s;
+}
+.color-wheel.fanned > * { scale: 1; opacity: 1; }
+.wheel-swatch {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--card);
+  box-shadow: 0 3px 10px rgba(0,0,0,.22); cursor: var(--cursor-click);
+}
+.color-wheel.fanned .wheel-swatch:hover { scale: 1.18; }
+.wheel-swatch.active { outline: 3px solid var(--ink); outline-offset: 1px; }
+/* any color: a rainbow round the browser's own picker */
+.wheel-custom { display: block; background: conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44); }
+.wheel-custom input { opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: var(--cursor-click); }
+.wheel-pal { box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+#tool-dock.wheel-open .ring-pills { opacity: 0; pointer-events: none; }
+#tool-dock .ring-pills { transition: opacity .15s; }
+.ring-name {
+  position: absolute; left: 50%; top: calc(50% + 27px); transform: translateX(-50%); font-size: 10px; font-weight: var(--w-heavy);
+  letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; pointer-events: none;
+}
+.ring-pills { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 6px; }
+.ring-pills .ck-tool { display: flex; flex-wrap: wrap; gap: 6px; }
+.ring-pills .pill-toggle { background: var(--panel); box-shadow: 0 4px 16px rgba(0,0,0,.1); font-size: 13px; }
+html.theme-color .ring-btn.active [class*="fa-"], html.theme-color .ring-undo [class*="fa-"] { --ic: initial; color: inherit; }
+
+/* ---------- palettes (src/palettes.ts): the swatches everywhere come from the one picked ---------- */
+.pal-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 6px; }
+.pal-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--muted); font: inherit; font-size: 11.5px; font-weight: var(--w-bold); cursor: var(--cursor-click);
+}
+.pal-btn:hover { color: var(--ink); border-color: var(--muted); }
+.pal-strip { display: inline-flex; height: 12px; border-radius: 999px; overflow: hidden; outline: 1px solid rgba(0,0,0,.08); }
+.pal-strip span { width: 7px; height: 100%; }
+.mark-swatches[hidden] { display: none; }
+.mark-swatches { margin: 6px 0 2px; grid-template-columns: repeat(8, 1fr); }
+
+/* Animate */
 .anim-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
 .anim-kinds button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 4px; border-radius: 10px; border: 1.5px solid transparent; background: var(--bg); color: var(--muted); font-weight: var(--w-bold); font-size: 11.5px; cursor: var(--cursor-click); }
 .anim-kinds button i { font-size: 17px; }
@@ -1676,6 +1403,10 @@ html.theme-color[data-mode="custom"] {
 .ctx-ic { width: 16px; text-align: center; flex: none; }
 .ctx-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* small print under a choice: what it means */
+/* a palette's colors: beside its name, on the same line */
+.ctx-label:has(> .ctx-colors) { display: flex; align-items: center; gap: 12px; }
+.ctx-colors { display: flex; flex: none; width: 128px; height: 12px; margin-left: auto; border-radius: 999px; overflow: hidden; outline: 1px solid rgba(0,0,0,.1); }
+.ctx-colors span { flex: 1; }
 .ctx-note { display: block; max-width: 230px; margin-top: 2px; white-space: normal; font-size: 11px; line-height: 1.3; opacity: .7; }
 .ctx-key { font: inherit; font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .ctx-more { font-size: 10px; color: var(--muted); }

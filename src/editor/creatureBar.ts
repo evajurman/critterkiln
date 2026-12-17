@@ -28,7 +28,6 @@ import { creatureId, setOffstage } from './riders';
 export const partsShut = new WeakSet<CreatureState>();
 
 export function renderCreatureBar() {
-  renderStrip();
   const el = $('#creature-rows');
   el.innerHTML = '';
   // with others around, the camera can frame just this one
@@ -222,16 +221,7 @@ function partRow(i: number, b: BoneRT, p: PartState, depth: number, active: bool
     pickIt(b.def.id);
     removePart();
   };
-  const add = document.createElement('button');
-  add.className = 'piece-icon part-add phone-only';
-  add.innerHTML = fa(active ? 'check' : 'plus');
-  add.title = active ? `Leave ${name} out of the picked parts` : `Pick ${name} too`;
-  add.setAttribute('aria-label', add.title);
-  add.onclick = () => {
-    pickIt(b.def.id, 'toggle');
-    save();
-  };
-  row.append(add, btn, dup, del);
+  row.append(btn, dup, del);
   // right-click: what can be done to it, picked first
   row.addEventListener('contextmenu', (e) => {
     e.preventDefault();
@@ -375,56 +365,6 @@ function renameCreatureRow(btn: HTMLButtonElement) {
   input.onblur = () => finish(true);
 }
 
-/** The Scene list folded: a dot per creature (a click picks every part of it), then add, and unfold. */
-function renderStrip() {
-  const strip = $('#scene-strip');
-  const unfold = document.createElement('button');
-  unfold.className = 'strip-unfold';
-  unfold.innerHTML = '<i class="fa-duotone fa-regular fa-chevrons-right" aria-hidden="true"></i>';
-  unfold.title = 'Unfold the Scene list';
-  unfold.setAttribute('aria-label', 'Unfold the Scene list');
-  unfold.onclick = () => setSceneFolded(false);
-  const dots = world.creatures.map((s, i) => {
-    const b = document.createElement('button');
-    b.className = 'strip-creature' + (i === world.active && !idle ? ' active' : '');
-    b.style.background = Object.values(s.parts)[0]?.color ?? '#ccc';
-    b.title = `${creatureLabel(i)}: click to pick every part`;
-    b.setAttribute('aria-label', creatureLabel(i));
-    b.onclick = () => {
-      if (i !== world.active) activate(i);
-      selectAllParts();
-      save();
-    };
-    return b;
-  });
-  const add = document.createElement('button');
-  add.className = 'strip-add';
-  add.innerHTML = '<i class="fa-duotone fa-regular fa-plus" aria-hidden="true"></i>';
-  add.title = 'Add a new creature to the scene';
-  add.setAttribute('aria-label', 'Add a creature');
-  add.onclick = () => $('#cr-add').click();
-  strip.replaceChildren(unfold, ...dots, ...(mode === 'stuff' ? [] : [add]));
-}
-
-const FOLD_KEY = 'creature-creator/scene-folded';
-/** Folded or not, as chosen by hand; unset: folded in a smaller window */
-let foldChoice: boolean | null = null;
-try {
-  const v = localStorage.getItem(FOLD_KEY);
-  if (v === 'true' || v === 'false') foldChoice = v === 'true';
-} catch {}
-const smallWindow = matchMedia('(max-width: 1440px)');
-function applyFold() {
-  $('#app').classList.toggle('scene-folded', foldChoice ?? smallWindow.matches);
-}
-function setSceneFolded(v: boolean) {
-  foldChoice = v;
-  try {
-    localStorage.setItem(FOLD_KEY, String(v));
-  } catch {}
-  applyFold();
-}
-
 /** A free spot on the floor to the right of everyone else. */
 export function freeSpot(): Placement {
   let maxX = -Infinity;
@@ -480,9 +420,6 @@ function removeCreature(i: number) {
 }
 
 export function initCreatureBar() {
-  applyFold();
-  smallWindow.addEventListener('change', applyFold);
-  $('#scene-fold').onclick = () => setSceneFolded(true);
   $('#cr-add').onclick = () => {
     const s = defaultState(freshRig(state.rig));
     s.style = state.style;

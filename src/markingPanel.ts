@@ -28,6 +28,8 @@ import {
   type PaintStroke,
 } from './markings';
 import { is, keyLabel } from './shortcuts';
+import { palette, paletteButton, swatchRow } from './palettes';
+import { paintColor, setPaintColor } from './paintColor';
 
 /** Something with markings: a creature (by part) or a stuff item (by piece). */
 export interface MarkTarget {
@@ -108,7 +110,7 @@ frame.add(proxy);
 const anchor = new THREE.Vector3();
 let dragPending = false;
 
-const brush = { on: false, erase: false, size: 0.03, color: '#e04a4a', mirror: false };
+const brush = { on: false, erase: false, size: 0.03, mirror: true };
 const MIN_BRUSH = 0.005;
 const MAX_BRUSH = 0.12;
 /** the stroke going on: the marking it's for, and its strokes with this one (and its mirror image, `live` of them) last */
@@ -159,7 +161,7 @@ export function initMarkingTools(h: MarkHost) {
       e.stopImmediatePropagation();
       canvas.setPointerCapture(e.pointerId);
       const going = hit.both.map((at) => {
-        const s: PaintStroke = { color: brush.color, r: round(brush.size), pts: at.toArray().map(round) };
+        const s: PaintStroke = { color: paintColor(), r: round(brush.size), pts: at.toArray().map(round) };
         if (brush.erase) s.erase = true;
         return s;
       });
@@ -228,6 +230,11 @@ export function markGizmoHeld(): boolean {
 /** Whether a marking's gizmo or brush is out (the other tools' handles stay hidden meanwhile). */
 export function markToolsOut(): boolean {
   return gizmoOn || brush.on;
+}
+
+/** Whether the paint brush (or eraser) is up. */
+export function brushUp(): boolean {
+  return brush.on;
 }
 
 /** Put the marking tools away (leaving a tab, switching creatures...). */
@@ -588,6 +595,30 @@ export class MarkingPanel {
     host.toolsChanged();
   }
 
+  /** The Paint tool: the brush up on the paint here (the open one, or the first), or on new paint. False: no room for it. */
+  paint(): boolean {
+    const refs = this.refs();
+    const at = paints(refs[this.open]?.m) ? this.open : refs.findIndex((r) => r.m.type === 'paint' && r.all === this.all);
+    if (at >= 0) {
+      this.open = at;
+      this.adding = false;
+      this.startBrush(false);
+      return true;
+    }
+    const full = this.noRoomFor(this.all, undefined, 'paint');
+    if (full) {
+      host.hint(full, 2600, true);
+      return false;
+    }
+    const m = defaultMarking('paint');
+    const list = [...this.list(this.all), m];
+    this.adding = false;
+    this.save(list, true, this.all);
+    this.open = this.refs().findIndex((r) => r.m === m);
+    this.startBrush(false);
+    return true;
+  }
+
   /** Pick up the brush (or the eraser) for the open paint marking. */
   startBrush(erase: boolean) {
     if (tools && tools !== this) stopMarkTools();
@@ -872,8 +903,17 @@ export class MarkingPanel {
     };
     color.oninput = () => change({ color: color.value });
     color.onchange = () => host.commit();
-    row.append(own, color);
-    el.append(row);
+    row.append(own, color, paletteButton(false));
+    // the palette's swatches: picking one gives the marking a color of its own
+    const sw = document.createElement('div');
+    sw.className = 'swatches mark-swatches';
+    sw.hidden = !uses.color;
+    swatchRow(sw, palette().colors, m.color, (c) => {
+      change({ color: c });
+      host.commit();
+      this.renderParams(r);
+    });
+    el.append(row, sw);
     this.placeRow(el, m, list, all);
     this.whereRow(el, r);
     this.syncTools();
@@ -1099,9 +1139,9 @@ export class MarkingPanel {
     row.className = 'mark-color';
     const color = document.createElement('input');
     color.type = 'color';
-    color.value = brush.color;
+    color.value = paintColor();
     color.title = 'The brush’s color';
-    color.oninput = () => (brush.color = color.value);
+    color.oninput = () => setPaintColor(color.value);
     const clear = document.createElement('button');
     clear.className = 'link';
     clear.textContent = 'Clear paint';
@@ -1112,8 +1152,18 @@ export class MarkingPanel {
       this.save(list, true, all);
       this.render();
     };
-    row.append('Brush color', color, clear);
-    el.append(row);
+    row.append('Brush color', color, paletteButton(false), clear);
+    const sw = document.createElement('div');
+    sw.className = 'swatches mark-swatches';
+    const swatches = () =>
+      swatchRow(sw, palette().colors, paintColor(), (c) => {
+        setPaintColor(c);
+        color.value = c;
+        swatches();
+      });
+    swatches();
+    color.addEventListener('input', swatches);
+    el.append(row, sw);
     if (this.target.mirror) {
       // paint both sides at once
       const sym = document.createElement('label');

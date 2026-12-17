@@ -6,7 +6,7 @@
 import { tipOf } from './tooltip';
 
 export type ShortcutId =
-  | 'shape' | 'look' | 'animate' | 'stuff'
+  | 'animate' | 'stuff' | 'select' | 'paint' | 'fill'
   | 'undo' | 'redo' | 'copy' | 'paste' | 'selectAll'
   | 'frame' | 'frameAll'
   | 'draw' | 'mirror' | 'delete' | 'help'
@@ -26,10 +26,8 @@ interface Shortcut {
 }
 
 const SHORTCUTS: Shortcut[] = [
-  { id: 'shape', group: 'Getting around', label: 'Shape tab', keys: ['1'] },
-  { id: 'look', group: 'Getting around', label: 'Look tab', keys: ['2'] },
-  { id: 'animate', group: 'Getting around', label: 'Animate tab', keys: ['3'] },
-  { id: 'stuff', group: 'Getting around', label: 'Stuff tab', note: 'Things on their own, on the blueprint', keys: ['4'] },
+  { id: 'animate', group: 'Getting around', label: 'Play / stop', note: 'Every motion in the scene (also in the Animate panel)', keys: ['p'] },
+  { id: 'stuff', group: 'Getting around', label: 'Stuff bench', note: 'Things on their own, on the blueprint', keys: ['shift+b'] },
   { id: 'frame', group: 'Getting around', label: 'Frame what you’re working on', note: 'While drawing: face the drawing again', keys: ['f'] },
   { id: 'frameAll', group: 'Getting around', label: 'Frame everyone', keys: ['shift+a'] },
   { id: 'help', group: 'Getting around', label: 'Keyboard shortcuts', keys: ['?'] },
@@ -41,10 +39,13 @@ const SHORTCUTS: Shortcut[] = [
   { id: 'draw', group: 'Editing', label: 'Draw', note: 'The picked part’s shape. While drawing: the Draw tool', keys: ['d'] },
   { id: 'mirror', group: 'Editing', label: 'Mirror', note: 'Both sides of a pair change together; while drawing, one half is copied across the centre line; while painting, paint both sides', keys: ['m'] },
   { id: 'delete', group: 'Editing', label: 'Delete', note: 'The picked part (and everything on it)', keys: ['delete', 'backspace'] },
-  { id: 'pose', group: 'Handles', label: 'Pose', note: 'The bones’ handles: bend joints, slide parts (or pick handles with the button on the view cube)', keys: ['q'] },
-  { id: 'move', group: 'Handles', label: 'Move', note: 'The picked part and everything on it; with nothing picked, the whole creature. While drawing: move the drawing; placing a marking: move it', keys: ['w'] },
-  { id: 'rotate', group: 'Handles', label: 'Rotate', keys: ['e'] },
-  { id: 'scale', group: 'Handles', label: 'Scale', keys: ['r'] },
+  { id: 'select', group: 'Tools', label: 'Select', note: 'Just pick parts: no handles in the way', keys: ['s'] },
+  { id: 'pose', group: 'Tools', label: 'Pose', note: 'The bones’ handles: bend joints, slide and stretch parts', keys: ['q'] },
+  { id: 'move', group: 'Tools', label: 'Move', note: 'The picked part and everything on it; with nothing picked, the whole creature. While drawing: move the drawing; placing a marking: move it', keys: ['w'] },
+  { id: 'rotate', group: 'Tools', label: 'Rotate', keys: ['e'] },
+  { id: 'scale', group: 'Tools', label: 'Scale', keys: ['r'] },
+  { id: 'paint', group: 'Tools', label: 'Paint', note: 'The brush on the picked part; again to put it down', keys: ['b'] },
+  { id: 'fill', group: 'Tools', label: 'Fill', note: 'Click a part to fill it with the paint color; double-click for the whole creature', keys: ['g'] },
   { id: 'erase', group: 'Drawing', label: 'Erase tool', keys: ['x'] },
   { id: 'side', group: 'Drawing', label: 'Front or side view', note: 'Drawing a body part', keys: ['v'] },
   { id: 'brushSize', group: 'Painting', label: 'Brush size', note: 'Then move the pointer out or in, and click (or press it again) to keep the size; Esc puts it back. Only while painting, so its key can do something else the rest of the time', keys: ['f'], while: 'painting' },
@@ -52,14 +53,13 @@ const SHORTCUTS: Shortcut[] = [
 
 /** Keys that always do the same thing, listed on the sheet but not changeable (or takeable). `combo`: a key named as on this computer (⌘ on a Mac). */
 const FIXED: { label: string; keys?: string; combo?: string; group: string; note?: string }[] = [
-  { group: 'Getting around', label: 'Your own tabs', keys: '5 – 9' },
   { group: 'Getting around', label: 'Pan the view: drag with Space held, or right-drag. Shift+drag on empty space too (not while drawing)', keys: 'Space' },
   { group: 'Editing', label: 'Keep a dragged grip to one axis', note: 'Hold while dragging: it moves along the creature’s X, Y or Z, whichever you’re mostly moving along', combo: 'shift' },
   { group: 'Editing', label: 'Snap a dragged grip', note: 'Hold while dragging: it jumps onto the base or tip of another part near the pointer', combo: 'ctrl' },
   { group: 'Drawing', label: 'Keep the drawing (Done)', keys: 'Enter' },
   { group: 'Drawing', label: 'Cancel the drawing', keys: 'Esc' },
 ];
-const RESERVED = new Set(['enter', 'escape', 'space', 'tab', '5', '6', '7', '8', '9']);
+const RESERVED = new Set(['enter', 'escape', 'space', 'tab']);
 
 const STORE_KEY = 'critterkiln/shortcuts';
 let custom: Partial<Record<ShortcutId, string[]>> = {};

@@ -3,6 +3,7 @@
 
 import { EYE_STYLES, type CreatureState, type EyeFinish, type EyeStyle } from '../creature';
 import { $, fa, faClassic } from './dom';
+import { palette, swatchRow } from '../palettes';
 import { key } from './stage';
 import { commit, creature, eyePair, idle, selected, setEyePair, state } from './state';
 import { glowFollowSeg, glowSlider, sceneColorRow } from './widgets';
@@ -152,16 +153,7 @@ export function renderEyes() {
     $<HTMLInputElement>('#eye-ink').checked = !!e.ink;
     $<HTMLInputElement>('#eye-vary').checked = e.vary !== false;
     const current = (e.color ?? (e.style === 'bead' ? '#1d1a22' : '#2a2730')).toLowerCase();
-    const sw = $('#eye-swatches');
-    sw.innerHTML = '';
-    for (const c of EYE_SWATCHES) {
-      const b = document.createElement('button');
-      b.style.background = c;
-      b.title = c;
-      b.classList.toggle('active', c === current);
-      b.onclick = () => setEyeLook((x) => (x.color = c));
-      sw.append(b);
-    }
+    swatchRow($('#eye-swatches'), palette().eyes, current, (c) => setEyeLook((x) => (x.color = c)));
     $<HTMLInputElement>('#eye-color').value = current;
     $<HTMLInputElement>('#eye-glow').value = String(e.glow ?? 0);
     eyeGlowFollow();
@@ -175,7 +167,6 @@ export function renderEyes() {
   }
 }
 
-const EYE_SWATCHES = ['#1d1a22', '#2a2730', '#3b2a20', '#1f3a5a', '#2f5d3a', '#6a1f2a', '#8a6d3b', '#f4f1ea'];
 
 function setEyeLook(fn: (e: CreatureState['eyes']) => void) {
   fn(state.eyes);

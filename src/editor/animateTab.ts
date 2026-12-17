@@ -29,7 +29,7 @@ import { type V3 } from '../rigs';
 import { $, faClassic, iconLabel } from './dom';
 import { renderer, rim, scene, view, viewport } from './stage';
 import { commit, creature, creatures, idle, mode, selected, state, world } from './state';
-import { raycaster } from './controls';
+import { raycaster, updateSkeletonVisibility } from './controls';
 import { renderCreatureBar } from './creatureBar';
 import { rigLocked } from './rigEdit';
 import { hint } from './hints';
@@ -47,7 +47,8 @@ import { animRendering } from './animGif';
 // straight line); the handles have no hover cursor.
 
 // (plain var/function: commit() and renderUI() can ask before this part of the file has run)
-export var ANIM_TAB = 'animate' as const;
+/** Play (the tool ring's middle): every motion running; off, the creatures stand still to be worked on */
+var animShown = false;
 export let animPlaying = true;
 export function setAnimPlaying(v: typeof animPlaying) {
   animPlaying = v;
@@ -64,7 +65,15 @@ export function setAnimKey(v: typeof animKey) {
 }
 export const animSecs = () => world.animSecs ?? 1.5;
 export function animOn() {
-  return mode === ANIM_TAB;
+  return animShown;
+}
+export function setAnimOn(on: boolean) {
+  if (on === animShown) return;
+  animShown = on;
+  if (on) animPlaying = true;
+  renderAnim();
+  updateSkeletonVisibility();
+  invalidate();
 }
 export const animMoving = () => animOn() && animPlaying && creatures.some((c) => (c.state.anims && Object.keys(c.state.anims).length) || (c.state.moves && Object.keys(c.state.moves).length));
 
@@ -153,6 +162,8 @@ function selMove(): StuffAnim | undefined {
 }
 /** Change the picked part's move (and its twin's, with Mirror on), or take it away. */
 function setMove(m: StuffAnim | null) {
+  // a motion given: play, to see it
+  if (m) setAnimOn(true);
   const moves = (state.moves ??= {});
   const b = creature.bones.get(selected);
   const twin = b && rigLocked() ? creature.twinOf(b) : null;
@@ -206,6 +217,7 @@ function patchMotion(p: Partial<StuffAnim & PartAnim>) {
 
 /** Change the picked part's motion (and its twin's, with Mirror on), or take it away. */
 function setAnim(a: PartAnim | null) {
+  if (a) setAnimOn(true);
   const anims = (state.anims ??= {});
   const b = creature.bones.get(selected);
   const twin = b && rigLocked() ? creature.twinOf(b) : null;
@@ -272,7 +284,8 @@ export function renderAnim() {
 }
 
 function renderLoopBar() {
-  iconLabel($('#anim-play'), faClassic(animPlaying ? 'pause' : 'play'), animPlaying ? 'Pause' : 'Play');
+  const running = animShown && animPlaying;
+  iconLabel($('#anim-play'), faClassic(running ? 'pause' : 'play'), running ? 'Pause' : 'Play');
   $<HTMLInputElement>('#anim-secs').value = String(animSecs());
   $<HTMLButtonElement>('#anim-clear').disabled = !creatures.some((c) => (c.state.anims && Object.keys(c.state.anims).length) || (c.state.moves && Object.keys(c.state.moves).length));
 }
@@ -602,11 +615,18 @@ export function initAnimateTab() {
     hint('All animations removed (Undo brings them back)', 2400);
   };
   $('#anim-play').onclick = () => {
-    animPlaying = !animPlaying;
+    // stopped (the tool ring): play; playing: pause where it is
+    if (!animShown) setAnimOn(true);
+    else animPlaying = !animPlaying;
     renderAnim();
   };
   $<HTMLInputElement>('#anim-time').oninput = (e) => {
     animPlaying = false;
+    // scrubbing shows the motion where it's scrubbed to
+    if (!animShown) {
+      animShown = true;
+      updateSkeletonVisibility();
+    }
     animT = parseFloat((e.target as HTMLInputElement).value);
     renderAnim();
   };

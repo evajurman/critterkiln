@@ -32,10 +32,11 @@ Give any part a looping motion (circle, step, swing, figure 8, breathe) and drag
 
 ## Two ways to work
 
-- **Guided** walks you through seven steps: Body plan, Grow & pose, Draw, Face, Color, Dress up, Show off.
-- **Free** opens everything at once in three tabs: Shape, Look and Animate.
+- **Panes** hold every tool. Drag a tab to float it over the view, dock it to the left or right, split another pane, or join its tabs.
+- **The tool ring** in the bottom left picks what a click or drag in the view does: Select, Pose, Move, Rotate, Scale, Draw, Paint or Fill (click a part to fill it, double-click for the whole creature). Its color dot is the paint color: click it for the palette in a wheel. Undo sits in its middle (right-click: redo); play / stop is in the Animate panel.
+- **Palettes** swap the colors offered everywhere you pick one (Settings, or the strip beside any swatches).
 
-Your creations save in the browser. Use **File** to save or open `.creature` files and share them. The app works on phones and offline too.
+Your creations save in the browser. Use **File** to save or open `.creature` files and share them. The app works offline too.
 
 ## Run it locally
 

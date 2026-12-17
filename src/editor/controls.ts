@@ -10,6 +10,7 @@ import { bendOf, carryOnBend } from '../bend';
 import { type Vec2 } from '../inflate';
 import { markToolsOut } from '../markingPanel';
 import { gizmos, setLayoutIdle } from '../layout';
+import { fillClick } from './toolRing';
 import { ridesSurface } from '../shortcuts';
 import { expandRig, moveJoint, rollLimb, scaleBone, unlinkPair, type BoneDef, type RigState, type V3 } from '../rigs';
 import { $, pickHow } from './dom';
@@ -39,7 +40,7 @@ import { scaleThing, thingTop } from './kits';
 import { applyGizmo, poseGizmos } from './gizmoMode';
 import { placing, stopPlacing } from './arrange';
 import { queueCreationSave } from './creations';
-import { flashPart, selectPart } from './partPanel';
+import { flashPart, pickLoneCreature, selectPart } from './partPanel';
 import { setEyesFolded } from './eyesPanel';
 import { renderUI } from './panels';
 import { applyPartCopies, commitBoneEdit, parentAt, pickingParent, rigLocked } from './rigEdit';
@@ -504,6 +505,8 @@ function doubleTapped(e: PointerEvent): boolean {
 }
 
 function onDoubleClick(x: number, y: number) {
+  // the bucket: the whole creature
+  if (fillClick(x, y, true)) return;
   // double-click a roll grip to straighten the part
   if (handlesVisible()) {
     const h = pickHandle(x, y);
@@ -744,6 +747,12 @@ export function handlesVisible() {
 
 /** Back to nothing picked: clicking empty space in Shape. */
 function deselectAll() {
+  stopPlacing();
+  // a creature on its own goes back to picked whole, not to nothing
+  if (pickLoneCreature()) {
+    creature.flash(null, 0);
+    return;
+  }
   setIdle(true);
   stopPlacing();
   creature.flash(null, 0);
@@ -753,7 +762,6 @@ function deselectAll() {
 
 /** The sidebar's part editor and the on-screen pills only make sense with something picked. */
 export function syncIdle() {
-  $('.panel').classList.toggle('idle', idle);
   setLayoutIdle(idle);
   // the handles follow the same idle state, so they can't outlive the selection
   updateSkeletonVisibility();
@@ -1072,6 +1080,8 @@ export function initControls() {
       parentAt(e.clientX, e.clientY);
       return;
     }
+    // the bucket fills what's clicked
+    if (fillClick(e.clientX, e.clientY, false)) return;
     // clicking a different creature makes it the one being edited
     const other = pickOtherCreature(e.clientX, e.clientY);
     if (other) {

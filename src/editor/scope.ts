@@ -8,7 +8,6 @@
 import { SEP, type MenuEntry } from '../contextMenu';
 import { $ } from './dom';
 import { renderUI } from './panels';
-import { mode } from './state';
 
 export type ScopeKind = 'color' | 'material' | 'markings';
 export type Scope = 'part' | 'all';
@@ -18,9 +17,6 @@ export type ScopeOf = 'part' | 'piece';
 const KEY = 'creature-creator/scope';
 /** Until changed: a material is nearly always the whole creature's; colors and markings go on a part */
 const DEFAULTS: Record<ScopeKind, Scope> = { color: 'part', material: 'all', markings: 'part' };
-/** Free's Look tab: everything starts on the whole creature (its own choices, apart from Guided's) */
-const LOOK_DEFAULTS: Record<ScopeKind, Scope> = { color: 'all', material: 'all', markings: 'all' };
-const inLook = (of: ScopeOf) => of === 'part' && mode === 'look';
 const NAMES: Record<ScopeKind, string> = { color: 'Color', material: 'Material', markings: 'Markings' };
 /** The tools whose changes follow a scope (material sliders are the material's own, wherever it's used) */
 const TOOLS: Record<string, ScopeKind> = {
@@ -40,12 +36,12 @@ try {
 }
 
 export function scopeOf(k: ScopeKind, of: ScopeOf = 'part'): Scope {
-  const s = saved[`${inLook(of) ? 'look' : of}:${k}`];
-  return s === 'part' || s === 'all' ? s : (inLook(of) ? LOOK_DEFAULTS : DEFAULTS)[k];
+  const s = saved[`${of}:${k}`];
+  return s === 'part' || s === 'all' ? s : DEFAULTS[k];
 }
 
 function setScope(kinds: ScopeKind[], s: Scope, of: ScopeOf) {
-  for (const k of kinds) saved[`${inLook(of) ? 'look' : of}:${k}`] = s;
+  for (const k of kinds) saved[`${of}:${k}`] = s;
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {
@@ -129,11 +125,10 @@ function kindsIn(sec: Element): ScopeKind[] {
 /** The creature's toggle (over the sections showing), and chips on the titles of sections that differ from the rest. */
 export function renderScope() {
   const shown = new Set<ScopeKind>();
-  const secs = [...document.querySelectorAll<HTMLElement>('.ck-sec')].filter((sec) => !sec.closest('#ck-hidden'));
+  const secs = [...document.querySelectorAll<HTMLElement>('.ck-sec')];
   for (const sec of secs) {
     sec.querySelectorAll(':scope > .ck-title .scope-chip').forEach((c) => c.remove());
-    // a phone shows one section at a time: the toggle is for the one showing
-    if (sec.getClientRects().length) kindsIn(sec).forEach((k) => shown.add(k));
+    kindsIn(sec).forEach((k) => shown.add(k));
   }
   const odd = oddKinds([...shown], 'part');
   for (const sec of secs) {

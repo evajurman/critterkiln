@@ -2,16 +2,15 @@
 // The keyboard: one handler for every shortcut (see src/shortcuts.ts).
 
 import { inScattered, inSolo, leaveScattered, leaveSolo } from './focus';
-import { markGizmoMode, markToolKey, markToolsOut } from '../markingPanel';
-import { customTabs } from '../layout';
+import { markToolKey } from '../markingPanel';
 import { captureShortcut, is } from '../shortcuts';
 import { $ } from './dom';
 import { creature, idle, mode, redo, undo } from './state';
+import { toggleAnim, useTool } from './toolRing';
 import { focusOnBone, frameAll, frameCreature } from './framing';
 import { drawState, enterDraw, exitDraw, finishDraw, setDrawSide, setDrawTool, setSpacePan, toggleSymmetry } from './drawing';
 import { copyPicked, pasteClip } from './clipboard';
 import { placing } from './arrange';
-import { setGizmoMode } from './gizmoMode';
 import { setMode } from './panels';
 import { pickingRide, stopPickingRide } from './riders';
 import { patterning, stopPattern } from './pattern';
@@ -73,8 +72,8 @@ export function initKeys() {
       const b = creature.bones.get(drawState.target.boneId);
       if (b) focusOnBone(b, drawState.side);
     } else if (is(e, 'draw') && !idle) enterDraw();
-    else if (is(e, 'animate')) setMode('animate');
-    else if (is(e, 'stuff')) setMode('stuff');
+    else if (is(e, 'animate')) toggleAnim();
+    else if (is(e, 'stuff')) setMode(mode === 'stuff' ? 'shape' : 'stuff');
     else if (is(e, 'mirror')) setMirror(!rigLock);
     else if (is(e, 'delete') && !drawState) {
       if (!idle && !placing) {
@@ -88,17 +87,13 @@ export function initKeys() {
     } else if (is(e, 'selectAll') && !drawState) {
       e.preventDefault();
       selectAllParts();
-    } else if (is(e, 'pose')) {
-      setGizmoMode('pose');
-    } else if (is(e, 'move') || is(e, 'rotate') || is(e, 'scale')) {
-      const m = is(e, 'move') ? 'translate' : is(e, 'rotate') ? 'rotate' : 'scale';
-      // a marking being placed has its own arrows; otherwise the view's handles switch to these
-      if (markToolsOut()) markGizmoMode(m);
-      else setGizmoMode(m);
-    } else if (is(e, 'shape')) setMode('shape');
-    else if (is(e, 'look')) setMode('look');
-    else if (!e.ctrlKey && !e.metaKey && !e.altKey && k >= '5' && k <= '9' && customTabs()[+k - 5]) setMode(customTabs()[+k - 5].id);
-    else if (is(e, 'frame')) {
+    } else if (is(e, 'select')) useTool('select');
+    else if (is(e, 'pose')) useTool('pose');
+    else if (is(e, 'paint')) useTool('paint');
+    else if (is(e, 'fill')) useTool('fill');
+    else if (is(e, 'move') || is(e, 'rotate') || is(e, 'scale')) {
+      useTool(is(e, 'move') ? 'move' : is(e, 'rotate') ? 'rotate' : 'scale');
+    } else if (is(e, 'frame')) {
       frameCreature();
     } else if (is(e, 'frameAll')) frameAll();
   });

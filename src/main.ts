@@ -34,17 +34,17 @@ import { initTrophyPanel } from './editor/trophyPanel';
 import { initLibraryPanel } from './editor/libraryPanel';
 import { initInstall } from './editor/install';
 import { initWidgets } from './editor/widgets';
-import { initPartPanel, selectAllParts } from './editor/partPanel';
+import { initPartPanel, pickLoneCreature, selectAllParts } from './editor/partPanel';
 import { initEyesPanel } from './editor/eyesPanel';
-import { renderUI, setMode } from './editor/panels';
-import { guidedOn, guidedTab } from './layout';
+import { renderUI } from './editor/panels';
 import { initMarkingsUi } from './editor/markingsUi';
 import { initRigEdit } from './editor/rigEdit';
 import { hintOnce, initHints } from './editor/hints';
 import { initSettings, renderSettings } from './editor/settings';
 import { initTopbar } from './editor/topbar';
-import { initSheet } from './editor/sheet';
-import { initBackdropPanel } from './editor/backdropPanel';
+import { initBackdropPanel, renderBackdropUI } from './editor/backdropPanel';
+import { onPalette } from './palettes';
+import { initToolRing } from './editor/toolRing';
 import { initDof } from './editor/dof';
 import { initBlendPanel } from './editor/blendPanel';
 import { initSnapshot } from './editor/snapshot';
@@ -82,7 +82,6 @@ initRigEdit();
 initHints();
 initSettings();
 initTopbar();
-initSheet();
 initBackdropPanel();
 initDof();
 initBlendPanel();
@@ -93,6 +92,12 @@ initViewMenu();
 initLoop();
 initAnimateTab();
 initAnimGif();
+initToolRing();
+// a new palette: every swatch row shows its colors
+onPalette(() => {
+  renderUI();
+  renderBackdropUI();
+});
 
 // boot
 
@@ -124,10 +129,10 @@ if (opened.id) {
 } else if (loadedWorld && JSON.stringify(loadedWorld.creatures) !== JSON.stringify(freshWorld().creatures)) {
   opened.keep = true;
 }
+// a creature on its own opens picked whole
+pickLoneCreature();
 commit();
 renderUI();
-// Guided opens on the step it was left at
-if (guidedOn()) setMode(guidedTab());
 if (mode === 'shape' && idle) hintOnce('Click a part to begin!');
 renderSettings();
 applyLighting();

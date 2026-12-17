@@ -8,11 +8,12 @@ import { STYLE_PARAMS, STYLES, styleSettings, type StyleId } from '../materials'
 import { RIGS, savedRigs } from '../rigs';
 import { $, type PickHow } from './dom';
 import { buildFloorMesh, floorPrefs } from './floor';
-import { alsoPicked, commit, creature, idle, mode, selected, setIdle, setSelected, state } from './state';
+import { alsoPicked, commit, creature, idle, mode, selected, setIdle, setSelected, state, world } from './state';
 import { touchScreen, updateSkeletonVisibility } from './controls';
 import { enterDraw, exitDraw } from './drawing';
 import { renderCreatureBar } from './creatureBar';
-import { glowFollowSeg, glowSlider, sceneColorRow, SWATCHES } from './widgets';
+import { glowFollowSeg, glowSlider, sceneColorRow } from './widgets';
+import { palette, swatchRow } from '../palettes';
 import { renderEyes } from './eyesPanel';
 import { renderUI } from './panels';
 import { selPartId } from './markingsUi';
@@ -145,20 +146,27 @@ export function selectPart(id: string, tips = true, how: PickHow = 'one') {
   if (tips && mode === 'shape') shapeTips();
 }
 
-/** Picks every part of the creature (the main part stays the one shaped and posed). */
-export function selectAllParts() {
+/** Picks every part of the creature (the main part stays the one shaped and posed). `flash`: show which with a glow. */
+export function selectAllParts(flash = true) {
   setIdle(false);
   if (!creature.bones.has(selected)) setSelected(creature.list[0].def.id);
   for (const b of sources()) if (b.def.id !== selected) alsoPicked.add(b.def.id);
   creature.select(selected);
   updateSkeletonVisibility();
-  flashPart();
+  if (flash) flashPart();
   renderUI();
 }
 
 /** What the handles on a picked part do: the first time one is picked in Shape. */
 export function shapeTips() {
   hintOnce(`Drag the orange balls to pose · ${touchScreen() ? 'double-tap' : 'double-click'} a part to draw it`, 3600);
+}
+
+/** A creature on its own is never 'nothing picked': it's picked whole. True: it was. */
+export function pickLoneCreature(flash = false): boolean {
+  if (world.creatures.filter((s) => !s.offstage).length > 1 || !creature?.list.length) return false;
+  selectAllParts(flash);
+  return true;
 }
 
 export let flashStart = 0;
@@ -220,16 +228,7 @@ let opacityPending = false;
 
 export function renderColors() {
   const p = shownLook();
-  const el = $('#swatches');
-  el.innerHTML = '';
-  for (const c of SWATCHES) {
-    const btn = document.createElement('button');
-    btn.style.background = c;
-    btn.title = c;
-    btn.classList.toggle('active', c.toLowerCase() === p.color.toLowerCase());
-    btn.onclick = () => setColor(c, true);
-    el.append(btn);
-  }
+  swatchRow($('#swatches'), palette().colors, p.color, (c) => setColor(c, true));
   $<HTMLInputElement>('#color').value = p.color;
   $<HTMLInputElement>('#glow').value = String(p.glow ?? 0);
   partSceneColors();
@@ -399,6 +398,20 @@ function setColor(c: string, doCommit: boolean) {
     commit();
     renderColors();
   }
+  renderCreatureBar();
+}
+
+/** The paint bucket: one part (a pair, both sides) all in `c`, or (null) every part of the creature. */
+export function fillParts(boneId: string | null, c: string) {
+  const b = boneId ? creature.bones.get(boneId) : undefined;
+  if (boneId && !b) return;
+  const parts = b ? [state.parts[b.src]].filter(Boolean) : Object.values(state.parts);
+  for (const p of parts) p.color = c;
+  if (!b && parts.length > 1) unlock('paint-all');
+  creature.sync();
+  creature.markMergeDirty();
+  commit();
+  renderColors();
   renderCreatureBar();
 }
 
