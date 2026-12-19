@@ -5,7 +5,7 @@ import { EYE_STYLES, type CreatureState, type EyeFinish, type EyeStyle } from '.
 import { $, fa, faClassic } from './dom';
 import { palette, swatchRow } from '../palettes';
 import { key } from './stage';
-import { commit, creature, eyePair, idle, selected, setEyePair, state } from './state';
+import { commit, creature, eyePair, idle, mode, selected, setEyePair, state } from './state';
 import { glowFollowSeg, glowSlider, sceneColorRow } from './widgets';
 import { hint } from './hints';
 
@@ -37,8 +37,11 @@ export function renderEyes() {
   const e = state.eyes;
   e.style ??= 'googly';
   // the picked part's eyes get the card; a part without any gets an Add button
-  const mine = idle ? [] : partEyes();
-  $('#eyes-add').hidden = idle;
+  // (on the Bench only the thing's parts are kept: eyes there would be lost)
+  const bench = mode === 'stuff';
+  $('#eyes-bench').hidden = !bench;
+  const mine = idle || bench ? [] : partEyes();
+  $('#eyes-add').hidden = idle || bench;
   $('#eyes-card').hidden = !mine.length;
   $('#eyes-card').classList.toggle('folded', eyesFolded);
   if (!mine.length) return;
