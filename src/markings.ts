@@ -440,7 +440,7 @@ function bakePaint(c: PaintCanvas, strokes: PaintStroke[], pad: number) {
   c.tex.needsUpdate = true;
 }
 
-/** Paint (or rub out) along a stroke from its point a to point b (indices into pts); false if that's off the grid. */
+/** Paint (or erase) along a stroke from its point a to point b (indices into pts); false if that's off the grid. */
 function stampPaint(c: PaintCanvas, s: PaintStroke, a: number, b: number): boolean {
   const A = new THREE.Vector3().fromArray(s.pts, a);
   const B = new THREE.Vector3().fromArray(s.pts, b);

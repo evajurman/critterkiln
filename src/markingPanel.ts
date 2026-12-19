@@ -111,8 +111,8 @@ const anchor = new THREE.Vector3();
 let dragPending = false;
 
 const brush = { on: false, erase: false, size: 0.03, mirror: true };
-const MIN_BRUSH = 0.005;
-const MAX_BRUSH = 0.12;
+export const MIN_BRUSH = 0.005;
+export const MAX_BRUSH = 0.12;
 /** the stroke going on: the marking it's for, and its strokes with this one (and its mirror image, `live` of them) last */
 let stroke: { m: Marking; strokes: PaintStroke[]; live: number } | null = null;
 /** the brush being sized (see the brushSize key): round where, how many pixels a unit of size is there, and the size it had */
@@ -235,6 +235,67 @@ export function markToolsOut(): boolean {
 /** Whether the paint brush (or eraser) is up. */
 export function brushUp(): boolean {
   return brush.on;
+}
+
+/** The brush's settings, for the tool ring's options beside it. `canMirror`: what it paints has two sides. */
+export function brushOpts(): { erase: boolean; size: number; mirror: boolean; canMirror: boolean } {
+  return { erase: brush.erase, size: brush.size, mirror: brush.mirror, canMirror: !!tools?.target.mirror };
+}
+
+/** Paint or erase (the brush stays up). */
+export function setBrushErase(erase: boolean) {
+  if (!brush.on || !tools || brush.erase === erase) return;
+  tools.startBrush(erase);
+  tools.render();
+}
+
+/** The brush's size. `done`: the slider's let go (the panel catches up then, not on every step). */
+export function setBrushSize(v: number, done = false) {
+  brush.size = Math.min(MAX_BRUSH, Math.max(MIN_BRUSH, v));
+  if (done) tools?.render();
+}
+
+/** How far the paint the brush is on stands out of the surface (-1 pressed in .. 1 raised), or null with no paint open. */
+export function brushSurface(): number | null {
+  const r = brush.on ? tools?.openRef() : undefined;
+  return r && r.m.type === 'paint' ? (r.m.relief ?? 0) : null;
+}
+
+/** Set it. `done`: the slider's let go (one undo step, and the panel catches up). */
+export function setBrushSurface(v: number, done = false) {
+  const p = tools;
+  const r = brush.on ? p?.openRef() : undefined;
+  if (!p || !r || r.m.type !== 'paint') return;
+  const list = p.list(r.all);
+  const m = list.find((x) => x === r.m);
+  if (!m) return;
+  m.relief = Math.max(-1, Math.min(1, v));
+  p.save(list, done, r.all);
+  if (done) p.render();
+}
+
+/** Whether the paint the brush is on has any strokes. */
+export function brushHasPaint(): boolean {
+  const r = brush.on ? tools?.openRef() : undefined;
+  return !!r && r.m.type === 'paint' && !!r.m.strokes?.length;
+}
+
+/** Take all of the brush's paint off (one undo step), as the panel's Clear paint does. */
+export function eraseBrushPaint() {
+  const p = tools;
+  const r = brush.on ? p?.openRef() : undefined;
+  if (!p || !r || r.m.type !== 'paint' || !r.m.strokes?.length) return;
+  const list = p.list(r.all);
+  const at = list.indexOf(r.m);
+  if (at < 0) return;
+  list[at] = { ...r.m, strokes: [] };
+  p.save(list, true, r.all);
+  p.render();
+}
+
+export function setBrushMirror(on: boolean) {
+  brush.mirror = on;
+  tools?.render();
 }
 
 /** Put the marking tools away (leaving a tab, switching creatures...). */
@@ -632,7 +693,7 @@ export class MarkingPanel {
     brush.erase = erase;
     this.render();
     host.toolsChanged();
-    host.hintOnce(erase ? `Drag over the ${this.target.whole} to rub paint out` : `Drag over the ${this.target.whole} to paint (drag off it to turn the view)`, 3000);
+    host.hintOnce(erase ? `Drag over the ${this.target.whole} to erase paint` : `Drag over the ${this.target.whole} to paint (drag off it to turn the view)`, 3000);
   }
 
   /** Put the gizmo on the open marking (or the tools away, with nothing to use them on). */
@@ -880,7 +941,7 @@ export class MarkingPanel {
     // its color: the unit's own made darker or lighter, or one picked (as it is)
     if (uses.color && !m.color) slider('darkness', 'Darkness', -1, 1, ['lighter', 'darker']);
     slider('finish', 'Finish', -1, 1, ['matte', 'shiny']);
-    slider('relief', 'Relief', -1, 1, ['pressed in', 'raised']);
+    slider('relief', 'Surface', -1, 1, ['pressed in', 'raised']);
     const row = document.createElement('div');
     row.hidden = !uses.color;
     row.className = 'mark-color';
@@ -1105,7 +1166,7 @@ export class MarkingPanel {
     seg.className = 'seg mark-brush';
     const kinds: [boolean, string, string, string][] = [
       [false, 'fa-paintbrush', 'Paint', `Paint on the ${this.target.whole}: drag over it`],
-      [true, 'fa-eraser', 'Rub out', 'Rub paint off: drag over it'],
+      [true, 'fa-eraser', 'Erase', 'Erase paint: drag over it'],
     ];
     for (const [erase, icon, label, title] of kinds) {
       const b = document.createElement('button');

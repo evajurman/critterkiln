@@ -388,13 +388,15 @@
           <div id="tool-ring" class="tool-ring" aria-label="Tools"></div>
           <!-- the paint color's wheel: opens from the ring's color, round its corner of the view -->
           <div id="color-wheel" class="color-wheel" hidden></div>
-          <div class="ring-pills">
+          <!-- what the tool in use can do, beside the ring (src/editor/toolRing.ts renderOpts) -->
+          <div id="tool-opts" class="tool-opts" hidden>
+            <div id="tool-opts-own" class="tool-opts-own"></div>
             <div class="ck-tool" data-tool="pull">
               <label id="ik-pill" class="pill-toggle" title="Dragging a hand bends the elbow and shoulder too">
                 <input id="ik" type="checkbox" /> <i class="fa-duotone fa-regular fa-hand-back-fist" aria-hidden="true"></i> Pull limbs
               </label>
             </div>
-              <div class="ck-tool" data-tool="mirror">
+            <div class="ck-tool" data-tool="mirror">
               <label id="mirror-pill" class="pill-toggle" data-shortcut="mirror" title="Mirror: both sides of a pair change together, shaping and posing (M)">
                 <input id="rig-sym" type="checkbox" checked /> <i class="fa-slab-duo fa-regular fa-arrow-right-arrow-left" aria-hidden="true"></i> Mirror <kbd>M</kbd>
               </label>

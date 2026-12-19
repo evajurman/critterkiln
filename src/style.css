@@ -1313,15 +1313,36 @@ body.ck-dragging, body.ck-dragging * { cursor: var(--cursor-grabbing) !important
 .wheel-custom { display: block; background: conic-gradient(#f44, #fd4, #4d6, #4cf, #64f, #f4c, #f44); }
 .wheel-custom input { opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: var(--cursor-click); }
 .wheel-pal { box-shadow: 0 3px 10px rgba(0,0,0,.18); }
-#tool-dock.wheel-open .ring-pills { opacity: 0; pointer-events: none; }
-#tool-dock .ring-pills { transition: opacity .15s; }
+#tool-dock.wheel-open .tool-opts { opacity: 0; pointer-events: none; }
 .ring-name {
   position: absolute; left: 50%; top: calc(50% + 27px); transform: translateX(-50%); font-size: 10px; font-weight: var(--w-heavy);
   letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; pointer-events: none;
 }
-.ring-pills { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 6px; }
-.ring-pills .ck-tool { display: flex; flex-wrap: wrap; gap: 6px; }
-.ring-pills .pill-toggle { background: var(--panel); box-shadow: 0 4px 16px rgba(0,0,0,.1); font-size: 13px; }
+/* the tool in use's options, beside the ring */
+.tool-opts {
+  display: flex; flex-direction: column; gap: 7px; width: 236px; margin-bottom: 6px; padding: 9px 10px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  transition: opacity .15s;
+}
+.tool-opts[hidden] { display: none; }
+.tool-opts-own { display: flex; flex-direction: column; gap: 7px; }
+.tool-opts-own:empty { display: none; }
+.tool-opts .seg { margin: 0; }
+.tool-opts .ck-tool { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-opts .ck-tool[hidden] { display: none; }
+.tool-opts .pill-toggle { font-size: 12px; align-self: flex-start; }
+.opts-label { font-size: 11px; font-weight: var(--w-bold); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.opts-note { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.opts-foot { display: flex; align-items: center; gap: 6px; }
+.opts-foot .opts-clear { margin-left: auto; }
+.opts-clear {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: var(--w-bold);
+  border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: var(--cursor-click);
+}
+.opts-clear:hover:not(:disabled) { color: var(--danger, #e0453a); border-color: currentColor; }
+.opts-clear:disabled { opacity: .4; cursor: var(--cursor); }
+.opts-slider { display: grid; grid-template-columns: 48px 1fr 54px; align-items: center; gap: 6px; font-size: 12px; font-weight: var(--w-bold); color: var(--muted); }
+.opts-slider input[type=range] { width: 100%; }
 html.theme-color .ring-btn.active [class*="fa-"], html.theme-color .ring-undo [class*="fa-"] { --ic: initial; color: inherit; }
 
 /* ---------- palettes (src/palettes.ts): the swatches everywhere come from the one picked ---------- */

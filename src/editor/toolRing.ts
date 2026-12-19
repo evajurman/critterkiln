@@ -9,7 +9,8 @@
 
 import { openContextMenu } from '../contextMenu';
 import { gizmos, setGizmos, showPanel } from '../layout';
-import { brushUp, markGizmoMode, markToolsOut, stopMarkTools } from '../markingPanel';
+import { MAX_BRUSH, MIN_BRUSH, brushHasPaint, brushOpts, brushSurface, brushUp, eraseBrushPaint, markGizmoMode, markToolsOut, setBrushErase, setBrushMirror, setBrushSize, setBrushSurface, stopMarkTools } from '../markingPanel';
+import { syncSliderNumbers } from './settings';
 import { keyLabel, type ShortcutId } from '../shortcuts';
 import { palette, paletteButton, onPalette } from '../palettes';
 import { onPaintColor, paintColor, setPaintColor } from '../paintColor';
@@ -193,6 +194,7 @@ function render() {
   // handles put back some other way (a part's arrows, a key elsewhere): the bucket's down
   if (filling && gizmoMode !== 'off') filling = false;
   const now = current();
+  renderOpts(drawState ? 'select' : now);
   const key = `${now}|${!!drawState}|${paintColor()}|${TOOLS.map((t) => keyLabel(t.key)).join()}`;
   if (key === shownKey) return;
   shownKey = key;
@@ -208,6 +210,116 @@ function render() {
   c.style.setProperty('--paint', paintColor());
   c.title = `Paint color ${paintColor()}: what Paint and Fill use. Click for the palette`;
   $('#ring-name').textContent = TOOLS.find((t) => t.id === now)!.name;
+}
+
+// ---- the options beside the ring ----
+
+let optsKey = '';
+
+/** A row of choices, the one in use marked. */
+function seg<T>(choices: [T, string, string][], now: T, pick: (v: T) => void): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'seg';
+  for (const [v, icon, label] of choices) {
+    const b = document.createElement('button');
+    b.className = v === now ? 'active' : '';
+    b.innerHTML = `<i class="fa-duotone fa-regular fa-${icon}" aria-hidden="true"></i> ${label}`;
+    b.onclick = () => pick(v);
+    el.append(b);
+  }
+  return el;
+}
+
+function note(text: string): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'opts-note';
+  el.textContent = text;
+  return el;
+}
+
+/**
+ * What the tool in use can do, beside the ring: Paint's brush, Pose's handles
+ * and pulling, the mirror for whatever has two sides. Rebuilt only when what
+ * it shows changes (a slider being dragged is left alone).
+ */
+function renderOpts(now: ToolId) {
+  const box = $('#tool-opts');
+  const b = brushOpts();
+  const surface = now === 'paint' ? brushSurface() : null;
+  const key = JSON.stringify([now, !!drawState, now === 'paint' ? [b.erase, b.mirror, b.canMirror, surface !== null, brushHasPaint()] : 0, now === 'pose' ? gizmos() : 0]);
+  // (these change from elsewhere too: the brush size's key, the Markings panel)
+  for (const [opt, v] of [['size', b.size], ['surface', surface]] as const) {
+    const input = box.querySelector<HTMLInputElement>(`input[data-opt=${opt}]`);
+    if (input && v !== null && document.activeElement !== input && Math.abs(+input.value - v) > 1e-6) input.value = String(v);
+  }
+  if (key === optsKey) return;
+  optsKey = key;
+  const own = $('#tool-opts-own');
+  const parts: HTMLElement[] = [];
+  // the rig's pills: pulling limbs is posing's; the mirror is for anything that changes a pair
+  let pull = false;
+  let mirror = false;
+  if (now === 'paint') {
+    parts.push(seg<boolean>([[false, 'paintbrush', 'Paint'], [true, 'eraser', 'Erase']], b.erase, (v) => setBrushErase(v)));
+    const slider = (opt: string, label: string, title: string, min: number, max: number, step: number, v: number, set: (v: number, done?: boolean) => void, def?: number) => {
+      const row = document.createElement('label');
+      row.className = 'opts-slider';
+      row.title = title;
+      const name = document.createElement('span');
+      name.textContent = label;
+      const input = document.createElement('input');
+      input.type = 'range';
+      input.dataset.opt = opt;
+      input.min = String(min);
+      input.max = String(max);
+      input.step = String(step);
+      input.value = String(v);
+      if (def !== undefined) input.dataset.default = String(def);
+      input.oninput = () => set(+input.value);
+      input.onchange = () => set(+input.value, true);
+      row.append(name, input);
+      parts.push(row);
+    };
+    slider('size', 'Size', 'How broad the brush is', MIN_BRUSH, MAX_BRUSH, 0.001, b.size, setBrushSize);
+    // the paint's own surface: pressed in, flat, or raised (all of this paint, not just new strokes)
+    if (surface !== null) slider('surface', 'Surface', 'This paint pressed into the surface or raised from it', -1, 1, 0.01, surface, setBrushSurface, 0);
+    const foot = document.createElement('div');
+    foot.className = 'opts-foot';
+    if (b.canMirror) {
+      const m = document.createElement('label');
+      m.className = 'pill-toggle' + (b.mirror ? ' on' : '');
+      m.title = 'Each stroke goes on the other side too';
+      m.innerHTML = `<input type="checkbox" ${b.mirror ? 'checked' : ''} /> <i class="fa-slab-duo fa-regular fa-arrow-right-arrow-left" aria-hidden="true"></i> Mirror`;
+      m.querySelector('input')!.onchange = (e) => setBrushMirror((e.target as HTMLInputElement).checked);
+      foot.append(m);
+    }
+    // all of this paint off at once (one undo brings it back)
+    const clear = document.createElement('button');
+    clear.className = 'opts-clear';
+    clear.innerHTML = '<i class="fa-duotone fa-regular fa-trash-can" aria-hidden="true"></i> Erase all';
+    clear.title = 'Take all of this paint off (Ctrl+Z brings it back)';
+    clear.disabled = !brushHasPaint();
+    clear.onclick = eraseBrushPaint;
+    foot.append(clear);
+    parts.push(foot);
+  } else if (now === 'pose') {
+    const label = document.createElement('div');
+    label.className = 'opts-label';
+    label.textContent = 'Handles on';
+    parts.push(label, seg<'full' | 'part'>([['full', 'bone', 'Every part'], ['part', 'hand-pointer', 'Picked part']], gizmos() === 'part' ? 'part' : 'full', (v) => setGizmos(v)));
+    pull = mirror = true;
+  } else if (now === 'move' || now === 'rotate' || now === 'scale') {
+    parts.push(note(`The picked part and everything on it; nothing picked: the whole creature.`));
+    mirror = true;
+  } else if (now === 'fill') {
+    parts.push(note('Click a part to fill it with the paint color; double-click to fill the whole creature.'));
+  }
+  own.replaceChildren(...parts);
+  box.querySelector<HTMLElement>('.ck-tool[data-tool=pull]')!.hidden = !pull;
+  box.querySelector<HTMLElement>('.ck-tool[data-tool=mirror]')!.hidden = !mirror;
+  // Select has nothing to set; Draw has its own bar
+  box.hidden = !parts.length && !pull && !mirror;
+  if (now === 'paint') syncSliderNumbers();
 }
 
 export function initToolRing() {
