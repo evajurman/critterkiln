@@ -35,6 +35,7 @@ const duo = (n: string) => `fa-duotone fa-regular fa-${n}`;
 
 const TOOLS: Record<string, ToolDef> = {
   scene: { kind: 'own', always: true },
+  stuff: { kind: 'own', always: true },
   plan: { kind: 'wide' },
   blend: { kind: 'wide' },
   opacity: { kind: 'wide' },
@@ -92,6 +93,7 @@ const PANELS: Record<string, PanelDef> = {
   build: { name: 'Build', icon: slab('scissors'), tools: ['bone', 'extend', 'split', 'pattern', 'detach', 'attach', 'parent'], empty: 'Pick a part to grow from it.' },
   pose: { name: 'Pose', icon: slab('face-smile'), tools: ['stand', 'floor', 'keep-floor'], empty: 'Pick a part to pose the creature.' },
   plan: { name: 'Body plan', icon: slab('hand'), tools: ['plan'], empty: 'Pick a creature to change its body plan.' },
+  stuff: { name: 'Stuff', icon: slab('briefcase'), tools: ['stuff'], empty: '' },
   joins: { name: 'Joins', icon: slab('wand-magic-sparkles'), tools: ['blend', 'seamless', 'color-blend'], empty: 'Pick a creature to change how its parts join.' },
   color: { name: 'Color', icon: slab('palette'), tools: ['custom-color', 'swatches', 'scene-colors', 'glow', 'opacity'], empty: 'Pick a part to color it.' },
   material: { name: 'Material', icon: slab('cloud'), tools: ['materials', 'material-params'], empty: 'Pick a part to change its material.' },
@@ -125,6 +127,8 @@ interface Win {
 }
 interface Workspace {
   wins: Win[];
+  /** the panels there were when it was saved: one added since is put in beside Scene, once */
+  known?: string[];
   leftW: number;
   rightW: number;
   /** the Pose tool's handles: on every part, or just the picked one */
@@ -141,12 +145,13 @@ const DOCK_MAX = 560;
 function defaults(): Workspace {
   return {
     wins: [
-      { id: uid('w'), dock: 'left', groups: [group(['scene'], 1), group(['pose', 'build', 'plan'], 1.3)], x: 0, y: 0, w: 0, h: 0 },
+      { id: uid('w'), dock: 'left', groups: [group(['scene', 'stuff'], 1), group(['pose', 'build', 'plan'], 1.3)], x: 0, y: 0, w: 0, h: 0 },
       { id: uid('w'), dock: 'right', groups: [group(['part', 'color', 'material', 'markings', 'eyes'], 2), group(['anim', 'joins', 'backdrop', 'photo'], 1)], x: 0, y: 0, w: 0, h: 0 },
     ],
     leftW: 260,
     rightW: 320,
     gizmos: 'full',
+    known: Object.keys(PANELS),
   };
 }
 
@@ -172,8 +177,19 @@ function repair(raw: unknown): Workspace {
     if (!groups.length) continue;
     wins.push({ id: uid('w'), dock, groups, x: num(w.x, 40), y: num(w.y, 40), w: Math.max(200, num(w.w, FLOAT_W)), h: Math.max(120, num(w.h, FLOAT_H)) });
   }
+  // panels new since this was saved: beside Scene (or in the first pane), once; closed after that, they stay closed
+  const known = new Set(Array.isArray(r.known) ? r.known : ['scene', 'part', 'build', 'pose', 'plan', 'joins', 'color', 'material', 'markings', 'eyes', 'anim', 'backdrop', 'photo']);
+  for (const id of PANEL_IDS) {
+    if (known.has(id) || seen.has(id)) continue;
+    const home = wins.flatMap((w) => w.groups).find((g) => g.tabs.includes('scene')) ?? wins[0]?.groups[0];
+    if (home) {
+      home.tabs.push(id);
+      seen.add(id);
+    }
+  }
   return {
     wins,
+    known: PANEL_IDS,
     leftW: Math.min(DOCK_MAX, Math.max(DOCK_MIN, num(r.leftW, d.leftW))),
     rightW: Math.min(DOCK_MAX, Math.max(DOCK_MIN, num(r.rightW, d.rightW))),
     gizmos: r.gizmos === 'part' ? 'part' : 'full',

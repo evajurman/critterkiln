@@ -3,9 +3,11 @@
 // there while they're over the creature (exactly where they'd land); a thing
 // lands where it's let go.
 
+import * as THREE from 'three';
 import { $, fa } from './dom';
 import { canvas } from './stage';
-import { commit, creature, idle, state } from './state';
+import { commit, creature, idle, mode, state } from './state';
+import { standInScene } from './focus';
 import { moveEyesTo, raycaster, setRay, showEyes } from './controls';
 import { hint } from './hints';
 import { putOn, type Kit } from './kits';
@@ -17,7 +19,10 @@ let carry: {
   preview: number | null;
   /** where a thing would land (over the creature) */
   at?: { x: number; y: number };
+  /** or, over the view but not the creature: where on the floor it would stand */
+  floor?: { x: number; z: number };
 } | null = null;
+const FLOOR = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 /** when a carry ended: the click that follows it isn't a click */
 let carriedAt = 0;
 
@@ -77,9 +82,13 @@ function carryTo(x: number, y: number) {
   carry.ghost.style.transform = `translate(${x}px, ${y}px)`;
   // only over the 3D view itself (not a menu on top of it)
   setRay(x, y);
-  const hit = document.elementFromPoint(x, y) === canvas && !idle ? creature.surfaceAt(raycaster) : null;
-  carry.ghost.classList.toggle('landing', !!hit);
+  const over = document.elementFromPoint(x, y) === canvas;
+  const hit = over && !idle ? creature.surfaceAt(raycaster) : null;
   carry.at = hit ? { x, y } : undefined;
+  // a thing (not eyes) can stand on the floor too, out in the scene (not on the bench)
+  const ground = over && !hit && carry.what !== 'eyes' && mode !== 'stuff' ? raycaster.ray.intersectPlane(FLOOR, new THREE.Vector3()) : null;
+  carry.floor = ground ? { x: ground.x, z: ground.z } : undefined;
+  carry.ghost.classList.toggle('landing', !!hit || !!ground);
   if (!hit) return dropPreview();
   if (carry.what !== 'eyes') return;
   if (carry.preview === null) {
@@ -103,7 +112,8 @@ function endCarry(drop: boolean) {
   document.body.classList.remove('carrying');
   if (c.what !== 'eyes') {
     if (drop && c.at) putOn(c.what, c.at);
-    else if (drop) hint('Drop it onto your critter to put it on', 1800);
+    else if (drop && c.floor) standInScene(c.what, c.floor);
+    else if (drop) hint('Drop it onto a creature to put it on, or onto the floor to stand it there', 2200);
     return;
   }
   if (c.preview === null) {

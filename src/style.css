@@ -538,6 +538,7 @@ button.primary.slim { width: auto; flex: 1; padding: 8px 10px; font-size: 14px; 
 .stuff-new:hover { border-color: var(--accent); color: var(--accent); }
 .stuff-hint { margin: 4px 0 8px; }
 .stuff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.stuff-pane-hint { margin: 0 0 8px; font-size: 12px; color: var(--muted); line-height: 1.35; }
 .stuff-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; cursor: var(--cursor-click); outline: none; }
 .stuff-thumb {
   position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--bg);

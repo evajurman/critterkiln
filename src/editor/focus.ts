@@ -272,6 +272,42 @@ export function editInStuff(kit: Kit | null) {
   setMode('stuff');
 }
 
+/**
+ * A thing from My stuff standing in the scene on its own, on the floor at (x, z):
+ * like the bench's, an invisible stand (its one part, hidden) with the thing on
+ * it, linked to My stuff; listed in the scene, moved and changed like a creature.
+ */
+export function standInScene(kit: Kit, at: { x: number; z: number }) {
+  if (drawState) exitDraw();
+  stopPlacing();
+  const rig: RigState = { base: 'custom', name: kit.name, headId: 'stand', bones: [{ id: 'stand', name: 'Stand', start: [0, -0.2, 0], end: [0, 0, 0], side: [1, 0, 0], width: 0.2 }] };
+  const base = defaultState(rig, '#c9ccd6');
+  base.parts.stand = { ...base.parts.stand, hidden: true };
+  const s: CreatureState = {
+    ...base,
+    style: state.style,
+    id: uid(),
+    name: kit.name,
+    keepFloor: false,
+    placement: { x: Math.round(at.x * 100) / 100, z: Math.round(at.z * 100) / 100, yaw: 0 },
+    eyes: { ...base.eyes, enabled: false, pairs: [] },
+  };
+  world.creatures.push(s);
+  creatures.push(makeCreature(s));
+  const i = world.creatures.length - 1;
+  setIdle(false);
+  activate(i);
+  const top = putOnTable(creature, kit, creature.bones.get('stand')!);
+  creatures[i].dispose();
+  creatures[i] = makeCreature(state);
+  activate(i);
+  commit();
+  renderUI();
+  if (top && creature.bones.has(top)) selectPart(top, false);
+  hint(`${kit.name} in the scene: move it like a creature; change it on the Bench and every copy follows`, 3000);
+  invalidate();
+}
+
 /** Any bench left over (a reload while one was out, a saved scene): gone before the scene is built. */
 export function clearTables(w: { creatures: CreatureState[]; active: number }) {
   const before = w.creatures.length;

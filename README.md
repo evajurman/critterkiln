@@ -20,7 +20,7 @@ Start from a body plan, then add, extend or split parts. Drag the orange handles
 
 ## Dress it up
 
-Choose colors and materials (clay, felt, toy, glass, knitted, stone, metal and more), add markings like spots and stripes, give it eyes, and attach stuff like hats.
+Choose colors and materials (clay, felt, toy, glass, knitted, stone, metal and more), add markings like spots and stripes, give it eyes, and attach stuff like hats. Things you make on the Bench sit in the Stuff pane: drag one onto a creature to put it on, or onto the floor to stand it in the scene on its own.
 
 ![The Look tab: colors and materials](docs/look.png)
 

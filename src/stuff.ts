@@ -1150,9 +1150,16 @@ export function collection(): Thing[] {
   }
 }
 
+const collectionWatchers: (() => void)[] = [];
+/** Call `f` whenever My stuff changes (added to, changed, taken from, swapped). */
+export function onCollectionChange(f: () => void) {
+  collectionWatchers.push(f);
+}
+
 function writeCollection(list: Thing[]): boolean {
   try {
     localStorage.setItem(LIB_KEY, JSON.stringify(list));
+    for (const f of collectionWatchers) f();
     return true;
   } catch {
     return false;

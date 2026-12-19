@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { Creature, curveSpaceAsDrawn, partShapes, type BoneRT, type CreatureState, type PartState } from '../creature';
-import { collection, setCollection, uid, type Thing } from '../stuff';
+import { collection, onCollectionChange, setCollection, uid, type Thing } from '../stuff';
 import { copyLimb, deleteLimb, expandRig, pasteLimb, subtreeDefs, type BoneDef, type ExpandedBone, type V3 } from '../rigs';
 import { restFrame } from '../bend';
 import { type StuffAnim } from '../animate';
@@ -519,6 +519,17 @@ export function showMyStuff() {
 }
 
 export function initMyStuff() {
+  // (once a frame at most: a change can come in several writes)
+  let queued = false;
+  onCollectionChange(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      renderStuffPane();
+    });
+  });
+  renderStuffPane();
   $('#attach-pop-close').onclick = () => ($('#attach-pop').hidden = true);
   $('#rig-attach').onclick = () => showMyStuff();
 }
@@ -552,12 +563,32 @@ export function renderMyStuff() {
     el.append(p);
     return;
   }
-  for (const k of list) {
+  for (const k of list) el.append(stuffCard(k, bench));
+}
+
+/** The Stuff pane: everything in My stuff, to drag into the view (or click: onto the picked part). */
+export function renderStuffPane() {
+  const el = document.querySelector<HTMLElement>('#stuff-pane');
+  if (!el) return;
+  const list = kits();
+  if (!list.length) {
+    const p = document.createElement('p');
+    p.className = 'muted small stuff-empty';
+    p.textContent = 'Nothing yet: make something on the Bench, or keep a part apart from the body, and it shows up here.';
+    el.replaceChildren(p);
+    return;
+  }
+  el.replaceChildren(...list.map((k) => stuffCard(k, mode === 'stuff')));
+}
+
+/** One thing's card: its picture and name, its own buttons; click it to put it on (or, on the bench, change it), drag it into the view. */
+function stuffCard(k: Kit, bench: boolean): HTMLElement {
+  {
     const card = document.createElement('div');
     card.className = 'stuff-card carry';
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
-    card.title = bench ? `${k.name}: change it here` : `${k.name}: put it on (or drag it onto a spot)`;
+    card.title = bench ? `${k.name}: change it here` : `${k.name}: drag it onto a creature or the floor (click: onto the picked part)`;
     const thumb = document.createElement('div');
     thumb.className = 'stuff-thumb';
     thumb.innerHTML = k.thumb ? `<img src="${k.thumb}" alt="" draggable="false" />` : fa('box');
@@ -579,7 +610,7 @@ export function renderMyStuff() {
       }
     };
     carryFrom(card, () => k, () => (k.thumb ? `<img src="${k.thumb}" alt="" />` : fa('box')));
-    el.append(card);
+    return card;
   }
 }
 
