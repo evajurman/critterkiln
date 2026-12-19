@@ -735,7 +735,10 @@ export function applyMarkings(mat: THREE.Material, layers: Marking[] | undefined
         #ifdef USE_COLOR
           markBase *= vColor.rgb;
         #endif
-        vec3 markDetail = clamp(diffuseColor.rgb / max(markBase, vec3(1e-3)), 0.0, 2.0);
+        // (as one brightness, not per channel: a channel the base hasn't got, like red in a cyan,
+        // would otherwise come out 0 and take that channel out of every marking's color)
+        const vec3 markLuma = vec3(0.2126, 0.7152, 0.0722);
+        vec3 markDetail = vec3(clamp(dot(diffuseColor.rgb, markLuma) / max(dot(markBase, markLuma), 1e-3), 0.0, 2.0));
         // how far the markings raise (or press in) the surface, in the creature's units
         float markH = 0.0;
         ${list.map((m, i) => layerGLSL(m, i, perPoint ? `vMarkW.${'xyzw'[i]}` : '1.0')).join('\n')}
